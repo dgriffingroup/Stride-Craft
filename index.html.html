@@ -1,0 +1,4305 @@
+<!DOCTYPE html><html><head><style>html{font-family:'Google Sans Text Numerals','Google Sans Flex','Google Sans',sans-serif}button,input,select,textarea{font-family:inherit}</style></head><!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>StrideCraft — Paced Route &amp; Running Studio</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Supabase Client (for Real-Time Friends & Club Cloud Sync) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f0f2f6;
+      --border: #e2e6ee;
+      --text: #111827;
+      --text-muted: #5b6474;
+      --accent: #ff4d2e;
+      --accent-soft: rgba(255, 77, 46, 0.12);
+      --accent-hover: #e63b1c;
+      --z1: #3b82f6; /* Recovery / Easy */
+      --z2: #10b981; /* Aerobic / Steady */
+      --z3: #f59e0b; /* Tempo */
+      --z4: #f97316; /* Threshold */
+      --z5: #ec4899; /* VO2 / Fast */
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.09);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --header-h: 58px;
+      --nav-h: 64px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c1017;
+      --surface: #141a24;
+      --surface-2: #1c2432;
+      --border: #273244;
+      --text: #f3f6fb;
+      --text-muted: #93a1b7;
+      --accent: #ff5d40;
+      --accent-soft: rgba(255, 93, 64, 0.16);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Header */
+    .topbar {
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      position: relative;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #ff4d2e 0%, #ff8a3d 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 12px rgba(255, 77, 46, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .desktop-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 11px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-toggle {
+      display: inline-flex;
+      background: var(--surface-2);
+      border-radius: 9px;
+      padding: 3px;
+      border: 1px solid var(--border);
+    }
+
+    .pill-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .pill-toggle button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 12px;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover { background: var(--surface-2); }
+    .icon-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .icon-btn.primary:hover { background: var(--accent-hover); }
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Main Workspace Layout */
+    .app-shell {
+      height: calc(100% - var(--header-h));
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .view-panel {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+    .view-panel.active { display: flex; }
+
+    /* STUDIO VIEW */
+    .studio-sidebar {
+      width: 360px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .sidebar-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .route-name-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .route-name-input:focus { border-color: var(--accent); background: var(--surface); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 2px;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    /* Controls */
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .control-row:last-child { margin-bottom: 0; }
+
+    .select-input, .text-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 9px;
+      outline: none;
+    }
+    .select-input:focus, .text-input:focus { border-color: var(--accent); }
+
+    .pace-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .pace-stepper button {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+    .pace-stepper button:hover { background: var(--accent); color: #fff; }
+    .pace-stepper .pace-readout {
+      flex: 1;
+      text-align: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .strategy-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 9px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .strategy-chip:hover { border-color: var(--accent); }
+    .strategy-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .strategy-chip .st-title { font-weight: 700; font-size: 12px; display: block; }
+    .strategy-chip .st-desc { font-size: 10.5px; color: var(--text-muted); display: block; margin-top: 2px; }
+    .strategy-chip.active .st-desc { color: var(--text); opacity: 0.85; }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pin-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pin-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .pin-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Map Stage */
+    .map-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      min-width: 0;
+    }
+
+    #map {
+      flex: 1;
+      width: 100%;
+      z-index: 1;
+      background: #dce3ec;
+    }
+    #map.map-dark-tiles {
+      background: #0f172a;
+    }
+    #map.map-dark-tiles .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
+    }
+
+    .map-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .map-search-box {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 4px 6px 4px 12px;
+      box-shadow: var(--shadow-md);
+      width: 300px;
+      max-width: 60vw;
+      gap: 6px;
+    }
+
+    .map-search-box input {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      width: 100%;
+      outline: none;
+    }
+
+    .map-floating-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .map-floating-controls .icon-btn {
+      box-shadow: var(--shadow-md);
+    }
+
+    .pace-legend-pill {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 25;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+    }
+
+    /* Elevation & Pace Chart Dock */
+    .chart-dock {
+      height: 168px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 8px;
+      display: flex;
+      flex-direction: column;
+      z-index: 15;
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+    .chart-hover-readout {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .chart-hover-readout strong { color: var(--text); }
+
+    .chart-canvas-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      min-height: 0;
+    }
+
+    #profileSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* Custom Leaflet Markers */
+    .mile-badge {
+      background: #111827;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .poi-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+
+    .start-dot {
+      width: 16px; height: 16px; border-radius: 999px;
+      background: #10b981; border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+    .end-dot {
+      width: 16px; height: 16px; border-radius: 999px;
+      background: #ff4d2e; border: 3px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+    }
+
+    /* Full-Page Views (Splits, Live Run, Library) */
+    .page-scroll {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .page-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-bottom: 40px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Splits Table */
+    .splits-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .split-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 130px 92px 84px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+    }
+
+    .split-row:hover { border-color: var(--border); }
+
+    .split-num {
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zone-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .split-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .split-bar-track {
+      height: 7px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .split-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .mini-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px 4px;
+    }
+    .mini-stepper button {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-weight: 800;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-stepper button:hover { background: var(--surface-2); }
+
+    /* Live Run HUD */
+    .live-hero {
+      background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .live-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .live-stat {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .live-stat .ls-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    .live-stat .ls-val {
+      font-size: 32px;
+      font-weight: 800;
+      margin-top: 4px;
+      letter-spacing: -0.03em;
+    }
+
+    .ghost-bar {
+      background: rgba(255,255,255,0.08);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ghost-status {
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ghost-ahead { color: #34d399; }
+    .ghost-behind { color: #fb7185; }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .route-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .route-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+
+    .route-card-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .route-card-meta strong { color: var(--text); }
+
+    /* Zones Table */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .zone-box {
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-left: 4px solid var(--z1);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 480px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 120;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      z-index: 50;
+      grid-template-columns: repeat(6, 1fr);
+      padding: 6px 4px;
+    }
+
+    .mobile-nav button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 10px;
+      cursor: pointer;
+      padding: 2px;
+    }
+    .mobile-nav button.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Club & Friends Social Styles */
+    .club-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #16302b 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+    .sync-pill.live {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+    }
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #fbbf24;
+    }
+    .sync-pill.live .sync-dot { background: #34d399; }
+    .avatar-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .lb-row.me {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .feed-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .feed-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+    }
+    .feed-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .kudos-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .kudos-btn.liked {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .comment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-left: 8px;
+      border-left: 2px solid var(--border);
+    }
+    .comment-item {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .comment-item strong { color: var(--text); }
+
+    /* Coaching Studio Styles */
+    .coach-hero {
+      background: linear-gradient(135deg, #131c2e 0%, #1e293b 60%, #2d1c24 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .coach-cue-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .coach-cue {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .coach-cue strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fda4af;
+      margin-bottom: 4px;
+    }
+    .readiness-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+    }
+    .readiness-group {
+      background: var(--surface-2);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .readiness-group .rg-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+      display: block;
+    }
+    .readiness-pills {
+      display: flex;
+      gap: 5px;
+    }
+    .readiness-pills button {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .readiness-pills button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .plan-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .plan-progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .plan-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--z2), var(--accent));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .workout-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .workout-row.done {
+      opacity: 0.65;
+    }
+    .workout-check {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--z2);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .coach-chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 4px 2px;
+      margin-bottom: 10px;
+    }
+    .coach-msg {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 92%;
+    }
+    .coach-msg.coach {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+    }
+    .coach-msg.user {
+      background: var(--accent);
+      color: #fff;
+      align-self: flex-end;
+    }
+
+    .mobile-drawer-toggle {
+      display: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .desktop-tabs { display: none; }
+      .brand-tag { display: none; }
+      .mobile-nav { display: grid; }
+      .app-shell { height: calc(100% - var(--header-h) - var(--nav-h)); }
+
+      .studio-sidebar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 62%;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -10px 30px rgba(0,0,0,0.18);
+        transform: translateY(100%);
+        transition: transform 0.25s ease;
+        z-index: 35;
+      }
+      .studio-sidebar.mobile-open {
+        transform: translateY(0);
+      }
+      .mobile-drawer-toggle {
+        display: inline-flex;
+      }
+      .chart-dock {
+        height: 136px;
+        padding: 8px 12px 6px;
+      }
+      .pace-legend-pill {
+        display: none;
+      }
+      .split-row {
+        grid-template-columns: 54px 1fr 116px;
+      }
+      .split-cum, .split-grade {
+        display: none;
+      }
+      .live-stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .live-stat .ls-val { font-size: 28px; }
+      .page-scroll { padding: 14px; }
+    }
+
+    /* Print Pace Band */
+    @media print {
+      body * { visibility: hidden; }
+      #paceBandPrintable, #paceBandPrintable * { visibility: visible; }
+      #paceBandPrintable {
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        color: #000;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 4v6l5 3"/><circle cx="12" cy="12" r="9"/>
+        </svg>
+      </div>
+      <span>StrideCraft</span>
+      <span class="brand-tag">Paced Maps</span>
+    </div>
+
+    <nav class="desktop-tabs" aria-label="Main views">
+      <button class="tab-btn active" data-view="studio">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+        Map Studio
+      </button>
+      <button class="tab-btn" data-view="splits">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Splits &amp; Fuel
+      </button>
+      <button class="tab-btn" data-view="coach">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.3 6l.7 3h6l.7-3c2-1.3 3.3-3.5 3.3-6a7 7 0 0 0-7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+        Coach
+      </button>
+      <button class="tab-btn" data-view="club">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Club
+      </button>
+      <button class="tab-btn" data-view="live">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Live Pacer
+      </button>
+      <button class="tab-btn" data-view="library">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Library &amp; Zones
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="pill-toggle" role="group" aria-label="Distance units">
+        <button id="unitMi" class="active" onclick="setUnits('mi')">MI</button>
+        <button id="unitKm" onclick="setUnits('km')">KM</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn primary" onclick="saveCurrentRoute()">
+        Save
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SHELL -->
+  <main class="app-shell">
+    <!-- 1. MAP & PACE STUDIO -->
+    <section id="view-studio" class="view-panel active">
+      <aside class="studio-sidebar" id="studioSidebar">
+        <div class="sidebar-section">
+          <div class="section-label">
+            <span>Active Route</span>
+            <button class="icon-btn mobile-drawer-toggle" style="height:26px;padding:0 8px;" onclick="toggleMobileDrawer(false)">Done</button>
+          </div>
+          <input id="routeNameInput" class="route-name-input" type="text" value="Morning 5K Negative Split" placeholder="Name your run..." />
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Distance</div>
+              <div class="kpi-val mono" id="kpiDist">3.11 mi</div>
+              <div class="kpi-sub" id="kpiPoints">0 waypoints</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Est. Finish</div>
+              <div class="kpi-val mono" id="kpiTime">26:26</div>
+              <div class="kpi-sub mono" id="kpiAvgPace">8:30 /mi avg</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Elevation Gain</div>
+              <div class="kpi-val mono" id="kpiElev">+142 ft</div>
+              <div class="kpi-sub" id="kpiGrade">Rolling terrain</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Effort / Calories</div>
+              <div class="kpi-val mono" id="kpiCal">325 kcal</div>
+              <div class="kpi-sub" id="kpiZoneSummary">Z2–Z3 Aerobic</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pacing Strategy -->
+        <div class="sidebar-section">
+          <div class="section-label">
+            <span>Paced Map Strategy</span>
+            <span id="strategyBadge" style="color:var(--accent);font-weight:800;">Negative Split</span>
+          </div>
+
+          <div class="control-row">
+            <span style="font-weight:600;font-size:12.5px;">Target Avg Pace</span>
+            <div class="pace-stepper" style="width:168px;">
+              <button onclick="nudgeBasePace(-5)" title="5 seconds faster">−</button>
+              <span class="pace-readout mono" id="basePaceReadout">8:30 /mi</span>
+              <button onclick="nudgeBasePace(5)" title="5 seconds slower">+</button>
+            </div>
+          </div>
+
+          <div class="strategy-grid" id="strategyGrid">
+            <button class="strategy-chip active" data-strategy="negative" onclick="setStrategy('negative')">
+              <span class="st-title">Negative Split</span>
+              <span class="st-desc">Start easy, finish fast</span>
+            </button>
+            <button class="strategy-chip" data-strategy="gap" onclick="setStrategy('gap')">
+              <span class="st-title">Hill Effort (GAP)</span>
+              <span class="st-desc">Auto-adjust for hills</span>
+            </button>
+            <button class="strategy-chip" data-strategy="even" onclick="setStrategy('even')">
+              <span class="st-title">Even Pace</span>
+              <span class="st-desc">Metronome steady</span>
+            </button>
+            <button class="strategy-chip" data-strategy="intervals" onclick="setStrategy('intervals')">
+              <span class="st-title">Tempo / Intervals</span>
+              <span class="st-desc">Warmup + fast surges</span>
+            </button>
+          </div>
+
+          <div id="intensityRow" style="margin-top:10px;">
+            <div class="control-row" style="margin-bottom:4px;">
+              <span style="font-size:12px;color:var(--text-muted);font-weight:600;" id="intensityLabel">Negative Split Progression</span>
+              <span class="mono" style="font-size:12px;font-weight:700;" id="intensityVal">6%</span>
+            </div>
+            <input type="range" id="intensitySlider" min="2" max="15" value="6" style="width:100%;accent-color:var(--accent);" oninput="updateIntensity(this.value)" />
+          </div>
+        </div>
+
+        <!-- Route Drawing Tools -->
+        <div class="sidebar-section">
+          <div class="section-label">
+            <span>Route Builder</span>
+            <span id="routingModeText" style="color:var(--z2);">Snap to Paths ON</span>
+          </div>
+          <div class="tool-grid">
+            <button class="icon-btn active" id="snapBtn" onclick="toggleSnap()">Snap</button>
+            <button class="icon-btn" onclick="undoWaypoint()">Undo</button>
+            <button class="icon-btn" onclick="reverseRoute()">Reverse</button>
+            <button class="icon-btn" onclick="makeOutAndBack()">Out &amp; Back</button>
+            <button class="icon-btn" onclick="closeLoop()">Close Loop</button>
+            <button class="icon-btn" onclick="clearRoute()">Clear</button>
+          </div>
+          <p style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">
+            Tap anywhere on the map to add route points. Drag start/end markers or switch to a Pin below to mark water, restrooms, or fuel spots.
+          </p>
+        </div>
+
+        <!-- Runner Waypoint Pins -->
+        <div class="sidebar-section">
+          <div class="section-label">
+            <span>Drop Runner Pins</span>
+            <span id="pinModeHint" style="font-size:11px;color:var(--accent);"></span>
+          </div>
+          <div class="pin-grid">
+            <button class="pin-chip" data-pin="water" onclick="togglePinMode('water')">💧 Water</button>
+            <button class="pin-chip" data-pin="restroom" onclick="togglePinMode('restroom')">🚻 Restroom</button>
+            <button class="pin-chip" data-pin="fuel" onclick="togglePinMode('fuel')">⚡ Gel / Fuel</button>
+            <button class="pin-chip" data-pin="safety" onclick="togglePinMode('safety')">💡 Well-Lit</button>
+            <button class="pin-chip" data-pin="scenic" onclick="togglePinMode('scenic')">📸 Scenic</button>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="sidebar-section" style="border-bottom:none;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="icon-btn primary" style="flex:1;" onclick="switchView('live')">Start Live Pacer</button>
+            <button class="icon-btn" onclick="exportGPX()">Export GPX</button>
+            <button class="icon-btn" onclick="openPaceBandModal()">Pace Band</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAP + CHART -->
+      <div class="map-stage">
+        <div class="map-overlay-top">
+          <form class="map-search-box" onsubmit="searchLocation(event)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="locationSearch" type="text" placeholder="Search city, park, or address..." />
+            <button type="submit" class="icon-btn" style="height:28px;border:none;background:var(--surface-2);">Go</button>
+          </form>
+
+          <div class="map-floating-controls">
+            <button class="icon-btn mobile-drawer-toggle primary" onclick="toggleMobileDrawer(true)">
+              Route &amp; Pace
+            </button>
+            <button class="icon-btn" onclick="locateUser()" title="Center on my GPS location">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+            </button>
+            <select id="mapStyleSelect" class="select-input" style="width:auto;height:34px;padding:0 10px;box-shadow:var(--shadow-md);background:var(--surface);" onchange="setMapStyle(this.value)">
+              <option value="voyager">Street</option>
+              <option value="topo">Trail / Topo</option>
+              <option value="satellite">Satellite</option>
+              <option value="dark">Night Run</option>
+              <option value="osm">Esri Street</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="pace-legend-pill" aria-label="Pace Zone Legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--z1)"></span>Z1 Easy</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--z2)"></span>Z2 Aerobic</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--z3)"></span>Z3 Tempo</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--z4)"></span>Z4 Threshold</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--z5)"></span>Z5 Fast</span>
+        </div>
+
+        <div class="chart-dock">
+          <div class="chart-header">
+            <strong style="font-size:12.5px;">Elevation &amp; Paced Profile</strong>
+            <div class="chart-hover-readout mono" id="chartReadout">
+              <span>Hover or scrub chart to inspect split</span>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <svg id="profileSvg" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SPLITS & FUELING VIEW -->
+    <section id="view-splits" class="view-panel">
+      <div class="page-scroll">
+        <div class="page-container">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Custom Paced Splits</div>
+                <div class="card-sub">Fine-tune any individual split — your map colors and finish time update live.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="icon-btn" onclick="resetCustomSplits()">Reset to Strategy</button>
+                <button class="icon-btn primary" onclick="openPaceBandModal()">Printable Wrist Band</button>
+              </div>
+            </div>
+            <div id="splitsContainer" class="splits-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Smart Hydration &amp; Fueling Planner</div>
+                <div class="card-sub">Personalized water, electrolytes, and gel timing based on your route duration and weather.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;font-weight:600;color:var(--text-muted);">Temp:</span>
+                <input type="range" id="tempSlider" min="35" max="95" value="68" style="width:110px;accent-color:var(--accent);" oninput="renderFuelingPlan()" />
+                <span class="mono" style="font-weight:700;font-size:13px;" id="tempReadout">68°F</span>
+              </div>
+            </div>
+            <div id="fuelingContainer" class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2.5. AI RUNNING COACH VIEW -->
+    <section id="view-coach" class="view-panel">
+      <div class="page-scroll">
+        <div class="page-container">
+          <!-- Route-Aware Pre-Run Coach Brief -->
+          <div class="coach-hero">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#fda4af;font-weight:700;">Route-Aware Running Coach</div>
+                <div style="font-size:20px;font-weight:800;margin-top:2px;" id="coachRouteHeadline">Pre-Run Strategy Brief</div>
+                <div style="font-size:12.5px;color:#cbd5e1;margin-top:3px;" id="coachRouteSub">Analyzing your active paced map, elevation profile, and zones...</div>
+              </div>
+              <button class="icon-btn primary" id="applyCoachRecBtn" onclick="applyCoachRecommendation()" style="height:36px;padding:0 14px;">
+                Apply Coach Suggestion
+              </button>
+            </div>
+            <div class="coach-cue-list" id="coachBriefCues"></div>
+          </div>
+
+          <!-- Daily Readiness & Smart Pace Adjuster -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Daily Readiness Check-In</div>
+                <div class="card-sub">Tell Coach how you feel today for an instant pace &amp; effort adjustment.</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="zone-pill mono" id="readinessBadge" style="background:var(--z2);font-size:12px;padding:5px 11px;">Readiness: 88 / 100</span>
+                <button class="icon-btn" id="applyReadinessBtn" onclick="applyReadinessToMap()">Adjust Today's Map Pace</button>
+              </div>
+            </div>
+            <div class="readiness-grid">
+              <div class="readiness-group">
+                <span class="rg-label">Legs &amp; Energy</span>
+                <div class="readiness-pills" data-metric="legs">
+                  <button onclick="setReadiness('legs', 1)">Heavy</button>
+                  <button class="active" onclick="setReadiness('legs', 2)">Good</button>
+                  <button onclick="setReadiness('legs', 3)">Fresh</button>
+                </div>
+              </div>
+              <div class="readiness-group">
+                <span class="rg-label">Sleep Quality</span>
+                <div class="readiness-pills" data-metric="sleep">
+                  <button onclick="setReadiness('sleep', 1)">Poor</button>
+                  <button class="active" onclick="setReadiness('sleep', 2)">Solid</button>
+                  <button onclick="setReadiness('sleep', 3)">Great</button>
+                </div>
+              </div>
+              <div class="readiness-group">
+                <span class="rg-label">Soreness / Stress</span>
+                <div class="readiness-pills" data-metric="soreness">
+                  <button onclick="setReadiness('soreness', 1)">High</button>
+                  <button class="active" onclick="setReadiness('soreness', 2)">Mild</button>
+                  <button onclick="setReadiness('soreness', 3)">None</button>
+                </div>
+              </div>
+            </div>
+            <div id="readinessAdvice" style="margin-top:12px;font-size:13px;color:var(--text-muted);background:var(--surface-2);padding:10px 12px;border-radius:10px;"></div>
+          </div>
+
+          <!-- Personalized Race Training Plan Builder -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Personalized Training Plan</div>
+                <div class="card-sub">Zone-calibrated workouts you can load straight onto your Paced Map Studio in one tap.</div>
+              </div>
+              <div class="plan-controls">
+                <select id="planRaceSelect" class="select-input" style="width:auto;" onchange="generateTrainingPlan()">
+                  <option value="5k">5K Plan</option>
+                  <option value="10k">10K Plan</option>
+                  <option value="half" selected>Half Marathon</option>
+                  <option value="marathon">Marathon</option>
+                </select>
+                <select id="planLevelSelect" class="select-input" style="width:auto;" onchange="generateTrainingPlan()">
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate" selected>Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+                <select id="planDaysSelect" class="select-input" style="width:auto;" onchange="generateTrainingPlan()">
+                  <option value="3">3 days/wk</option>
+                  <option value="4" selected>4 days/wk</option>
+                  <option value="5">5 days/wk</option>
+                </select>
+                <select id="planWeekSelect" class="select-input" style="width:auto;" onchange="renderTrainingPlanWeek()"></select>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px;">
+              <span id="planPhaseLabel" style="font-weight:700;color:var(--text);">Week 1 • Aerobic Base</span>
+              <span class="mono" id="planProgressText">0 / 0 completed</span>
+            </div>
+            <div class="plan-progress-bar">
+              <div class="plan-progress-fill" id="planProgressFill" style="width:0%;"></div>
+            </div>
+            <div id="planWorkoutsList" class="splits-list"></div>
+          </div>
+
+          <!-- Interactive Ask Coach Q&A -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Ask Your Running Coach</div>
+                <div class="card-sub">Get instant form, pacing, warmup, hill, or recovery advice tailored to your zones and current route.</div>
+              </div>
+            </div>
+            <div class="pin-grid" style="margin-bottom:12px;">
+              <button class="pin-chip" onclick="askCoachPreset('warmup')">🔥 5-Min Warmup</button>
+              <button class="pin-chip" onclick="askCoachPreset('hills')">⛰️ Hill Form</button>
+              <button class="pin-chip" onclick="askCoachPreset('cadence')">👟 Cadence &amp; Breathing</button>
+              <button class="pin-chip" onclick="askCoachPreset('negative')">📈 Negative Split Tips</button>
+              <button class="pin-chip" onclick="askCoachPreset('stitches')">💨 Side Stitches</button>
+              <button class="pin-chip" onclick="askCoachPreset('recovery')">🧊 Post-Run Recovery</button>
+            </div>
+            <div class="coach-chat-log" id="coachChatLog">
+              <div class="coach-msg coach">
+                <strong>Coach:</strong> Hi! I'm synced to your active paced map and personal Z1–Z5 zones. Tap any topic above or ask me about pacing, hills, cadence, fueling, or race-day prep!
+              </div>
+            </div>
+            <form style="display:flex;gap:8px;" onsubmit="handleCoachQuestion(event)">
+              <input id="coachQuestionInput" class="text-input" type="text" placeholder="Ask Coach (e.g., How should I pace the hills on this route?)" />
+              <button type="submit" class="icon-btn primary" style="padding:0 16px;">Ask</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LIVE GPS PACER VIEW -->
+    <section id="view-live" class="view-panel">
+      <div class="page-scroll">
+        <div class="page-container">
+          <div class="live-hero">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#94a3b8;font-weight:700;">Live Run + Ghost Pacer</div>
+                <div style="font-size:20px;font-weight:800;margin-top:2px;" id="liveRouteTitle">Morning 5K Negative Split</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="coachStyleSelect" class="select-input" style="width:auto;height:34px;padding:0 10px;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff;" onchange="setCoachStyle(this.value)">
+                  <option value="encouraging" style="color:#111;">Style: Encouraging</option>
+                  <option value="data" style="color:#111;">Style: Data-Only</option>
+                  <option value="raceday" style="color:#111;">Style: Race-Day Push</option>
+                </select>
+                <button class="icon-btn" id="audioCoachBtn" onclick="toggleAudioCoach()" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#fff;">
+                  🔊 Audio Coach ON
+                </button>
+              </div>
+            </div>
+
+            <div class="live-stats-grid">
+              <div class="live-stat">
+                <div class="ls-label">Elapsed Time</div>
+                <div class="ls-val mono" id="liveTime">00:00</div>
+              </div>
+              <div class="live-stat">
+                <div class="ls-label">Distance</div>
+                <div class="ls-val mono" id="liveDist">0.00 mi</div>
+              </div>
+              <div class="live-stat">
+                <div class="ls-label">Current Pace</div>
+                <div class="ls-val mono" id="livePace">--:--</div>
+              </div>
+            </div>
+
+            <div class="ghost-bar">
+              <div>
+                <div style="font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Ghost Pacer Target</div>
+                <div class="ghost-status mono" id="ghostStatus">Ready — Target 8:30 /mi</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="icon-btn primary" id="startGpsBtn" onclick="toggleLiveRun('gps')" style="height:40px;padding:0 18px;font-size:13px;">
+                  Start GPS Run
+                </button>
+                <button class="icon-btn" id="startSimBtn" onclick="toggleLiveRun('sim')" style="height:40px;padding:0 14px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2);color:#fff;">
+                  Demo Simulation
+                </button>
+                <button class="icon-btn" id="finishRunBtn" onclick="finishAndLogRun()" style="display:none;height:40px;padding:0 14px;background:#10b981;border-color:#10b981;color:#fff;">
+                  Finish &amp; Save
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Next Split Preview</div>
+                <div class="card-sub">Live pacing cues synced to your planned paced map.</div>
+              </div>
+            </div>
+            <div id="liveSplitPreview" style="font-size:13.5px;color:var(--text-muted);">
+              Press <strong>Start GPS Run</strong> outdoors or <strong>Demo Simulation</strong> to watch the real-time Ghost Pacer and Audio Coach in action.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LIBRARY, GPX & ZONES VIEW -->
+    <section id="view-library" class="view-panel">
+      <div class="page-scroll">
+        <div class="page-container">
+          <!-- Saved Routes -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Saved Routes &amp; Templates</div>
+                <div class="card-sub">Click any route to load it onto the Paced Map Studio, or import a Strava/Garmin GPX file.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <label class="icon-btn" style="cursor:pointer;">
+                  Import GPX
+                  <input type="file" accept=".gpx,application/gpx+xml" style="display:none;" onchange="importGPX(event)" />
+                </label>
+                <button class="icon-btn primary" onclick="exportGPX()">Export Active GPX</button>
+              </div>
+            </div>
+            <div id="savedRoutesGrid" class="cards-grid"></div>
+          </div>
+
+          <!-- Personal Pace Zones Calculator -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Personal Training Pace Zones</div>
+                <div class="card-sub">Enter a recent race time to calibrate your Z1–Z5 map colors automatically.</div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="raceDistSelect" class="select-input" style="width:auto;" onchange="recalcZones()">
+                  <option value="5">5K</option>
+                  <option value="10">10K</option>
+                  <option value="21.0975">Half Marathon</option>
+                  <option value="42.195">Marathon</option>
+                </select>
+                <input id="raceTimeInput" class="text-input mono" style="width:105px;" value="25:00" placeholder="MM:SS or H:MM:SS" onchange="recalcZones()" />
+                <button class="icon-btn primary" onclick="recalcZones()">Calibrate</button>
+              </div>
+            </div>
+            <div id="zonesGrid" class="zones-grid"></div>
+          </div>
+
+          <!-- Completed Run Log -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Recent Run Log</div>
+                <div class="card-sub" id="runLogSummary">Completed runs saved locally on this device.</div>
+              </div>
+            </div>
+            <div id="runLogList" class="splits-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FRIENDS & RUNNING CLUB VIEW -->
+    <section id="view-club" class="view-panel">
+      <div class="page-scroll">
+        <div class="page-container">
+          <!-- Club Header & Profile Bar -->
+          <div class="club-hero">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="sync-pill" id="clubSyncPill"><span class="sync-dot"></span><span id="clubSyncLabel">Demo Club Mode (Local)</span></span>
+                  <span class="mono" style="font-size:11.5px;color:#94a3b8;" id="clubCodeDisplay">Club: SUNRISE-RUNNERS</span>
+                </div>
+                <div style="font-size:20px;font-weight:800;">Friends &amp; Running Club</div>
+                <div style="font-size:12.5px;color:#cbd5e1;margin-top:2px;">Share paced maps, cheer friends on with Kudos, and track weekly mileage together.</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="icon-btn" onclick="openCloudSetupModal()" style="background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.22);color:#fff;">
+                  ☁️ Connect Live Cloud
+                </button>
+                <button class="icon-btn primary" onclick="copyClubInviteLink()">
+                  Invite Friends
+                </button>
+              </div>
+            </div>
+
+            <!-- Runner Profile Quick Bar -->
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:rgba(255,255,255,0.07);padding:10px 12px;border-radius:12px;">
+              <input id="clubProfileName" class="text-input" style="width:160px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2);color:#fff;" placeholder="Your Name" onchange="saveClubProfile()" />
+              <input id="clubCodeInput" class="text-input mono" style="width:175px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.2);color:#fff;text-transform:uppercase;" placeholder="CLUB-CODE" onchange="saveClubProfile()" />
+              <button class="icon-btn" onclick="saveClubProfile()" style="background:rgba(255,255,255,0.16);border-color:rgba(255,255,255,0.25);color:#fff;">Join / Update</button>
+              <button class="icon-btn" onclick="refreshClubFeed()" style="background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.2);color:#fff;" title="Refresh feed">↻ Sync</button>
+            </div>
+          </div>
+
+          <!-- Quick Share Bar -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <div>
+                <div class="card-title">Share to Club</div>
+                <div class="card-sub">Post a completed run to your friends' feed or share your active paced map for everyone to run.</div>
+              </div>
+              <button class="icon-btn" onclick="shareActiveRouteToClub()">🗺️ Share Active Paced Map</button>
+            </div>
+            <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" onsubmit="postManualClubRun(event)">
+              <input id="postRunNote" class="text-input" style="flex:1;min-width:190px;" type="text" placeholder="How did today's run feel? (e.g., Crushed the negative split!)" />
+              <button type="submit" class="icon-btn primary" style="padding:0 16px;">Post Active Run to Feed</button>
+            </form>
+          </div>
+
+          <!-- Weekly Mileage Leaderboard -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Weekly Club Leaderboard</div>
+                <div class="card-sub">Ranked by total distance logged this week.</div>
+              </div>
+            </div>
+            <div id="clubLeaderboard" class="splits-list"></div>
+          </div>
+
+          <!-- Shared Club Paced Maps -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Shared Club Paced Maps</div>
+                <div class="card-sub">Tap any friend's route to load their exact paced map and pins onto your Map Studio.</div>
+              </div>
+            </div>
+            <div id="clubRoutesGrid" class="cards-grid"></div>
+          </div>
+
+          <!-- Live Friends Activity Feed -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Friends Activity Feed</div>
+                <div class="card-sub">Give Kudos and drop encouraging comments on each other's runs.</div>
+              </div>
+            </div>
+            <div id="clubFeedList" class="splits-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="active" data-view="studio" onclick="switchView('studio')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/></svg>
+      Map
+    </button>
+    <button data-view="splits" onclick="switchView('splits')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+      Splits
+    </button>
+    <button data-view="coach" onclick="switchView('coach')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a7 7 0 0 0-7 7c0 2.5 1.3 4.7 3.3 6l.7 3h6l.7-3c2-1.3 3.3-3.5 3.3-6a7 7 0 0 0-7-7z"/></svg>
+      Coach
+    </button>
+    <button data-view="club" onclick="switchView('club')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      Club
+    </button>
+    <button data-view="live" onclick="switchView('live')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Live
+    </button>
+    <button data-view="library" onclick="switchView('library')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      Library
+    </button>
+  </nav>
+
+  <!-- SUPABASE CLOUD SYNC SETUP MODAL -->
+  <div class="modal-backdrop" id="cloudSetupModal" onclick="if(event.target===this) closeCloudSetupModal()">
+    <div class="modal-card" style="max-width:540px;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="card-title">Connect Free Live Cloud (Supabase)</div>
+          <div class="card-sub">Paste your free Supabase Project URL &amp; Anon Key to sync runs, Kudos, and maps live across all friends' phones.</div>
+        </div>
+        <button class="icon-btn" onclick="closeCloudSetupModal()">✕</button>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px;">Supabase Project URL</label>
+          <input id="sbUrlInput" class="text-input mono" type="url" placeholder="https://your-project-id.supabase.co" />
+        </div>
+        <div>
+          <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:4px;">Supabase Publishable / Anon Key</label>
+          <input id="sbKeyInput" class="text-input mono" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+        </div>
+
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong>One-Time Supabase SQL Setup (10 sec)</strong>
+            <button class="icon-btn" style="height:26px;font-size:11px;" onclick="copySupabaseSQL()">Copy SQL</button>
+          </div>
+          <p style="color:var(--text-muted);line-height:1.45;">
+            In your free <strong>supabase.com</strong> project → open <strong>SQL Editor</strong> → paste the copied SQL and click <strong>Run</strong>. Then paste your URL &amp; Anon Key above and click <strong>Connect Live Cloud</strong>!
+          </p>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px;">
+          <button class="icon-btn" onclick="disconnectCloud()">Use Demo Mode</button>
+          <button class="icon-btn primary" onclick="saveCloudConfig()">Connect Live Cloud</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PACE BAND MODAL -->
+  <div class="modal-backdrop" id="paceBandModal" onclick="if(event.target===this) closePaceBandModal()">
+    <div class="modal-card">
+      <div class="card-header" style="margin-bottom:10px;">
+        <div>
+          <div class="card-title">Race-Day Wrist Pace Band</div>
+          <div class="card-sub">Print, cut, or screenshot for your run.</div>
+        </div>
+        <button class="icon-btn" onclick="closePaceBandModal()">✕</button>
+      </div>
+      <div id="paceBandPrintable" style="border:1px dashed var(--border);border-radius:10px;padding:12px;"></div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
+        <button class="icon-btn" onclick="copyPaceBandText()">Copy Text</button>
+        <button class="icon-btn primary" onclick="window.print()">Print Band</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* =========================================================================
+       STRIDECRAFT — Core Running Science, Paced Map & Live GPS Engine
+       ========================================================================= */
+
+    const MI_TO_M = 1609.344;
+    const KM_TO_M = 1000;
+    const M_TO_FT = 3.28084;
+
+    const PIN_META = {
+      water:    { icon: '💧', label: 'Water Fountain' },
+      restroom: { icon: '🚻', label: 'Restroom' },
+      fuel:     { icon: '⚡', label: 'Gel / Fuel Cue' },
+      safety:   { icon: '💡', label: 'Well-Lit / Safe' },
+      scenic:   { icon: '📸', label: 'Scenic Spot' }
+    };
+
+    // Default curated sample routes (Central Park Loop, Tempe Town Lake, Neighborhood 5K)
+    const SAMPLE_ROUTES = [
+      {
+        id: 'sample-5k-tempo',
+        name: 'Morning 5K Negative Split',
+        strategy: 'negative',
+        basePaceSecPerKm: 317, // ~8:30/mi
+        intensity: 6,
+        waypoints: [
+          [33.4322, -111.9401],
+          [33.4342, -111.9330],
+          [33.4354, -111.9245],
+          [33.4335, -111.9182],
+          [33.4308, -111.9255],
+          [33.4310, -111.9345],
+          [33.4322, -111.9401]
+        ],
+        pins: [
+          { lat: 33.4354, lng: -111.9245, type: 'water', note: 'Lakeside drinking fountain' },
+          { lat: 33.4308, lng: -111.9255, type: 'restroom', note: 'Park trailhead restrooms' }
+        ],
+        customSplitOffsets: {}
+      },
+      {
+        id: 'sample-10k-hills',
+        name: 'Rolling 10K Hill Effort (GAP)',
+        strategy: 'gap',
+        basePaceSecPerKm: 335, // ~9:00/mi
+        intensity: 8,
+        waypoints: [
+          [40.7681, -73.9815],
+          [40.7745, -73.9722],
+          [40.7850, -73.9640],
+          [40.7965, -73.9565],
+          [40.7990, -73.9612],
+          [40.7885, -73.9708],
+          [40.7755, -73.9788],
+          [40.7681, -73.9815]
+        ],
+        pins: [
+          { lat: 40.7850, lng: -73.9640, type: 'water', note: 'Reservoir water stop' },
+          { lat: 40.7965, lng: -73.9565, type: 'fuel', note: 'Take energy gel before Harlem Hill' }
+        ],
+        customSplitOffsets: {}
+      },
+      {
+        id: 'sample-intervals',
+        name: '4-Mile Speed & Surge Loop',
+        strategy: 'intervals',
+        basePaceSecPerKm: 305, // ~8:10/mi
+        intensity: 10,
+        waypoints: [
+          [30.2640, -97.7520],
+          [30.2610, -97.7420],
+          [30.2565, -97.7345],
+          [30.2535, -97.7435],
+          [30.2575, -97.7530],
+          [30.2640, -97.7520]
+        ],
+        pins: [
+          { lat: 30.2565, lng: -97.7345, type: 'scenic', note: 'Boardwalk sunrise view' },
+          { lat: 30.2575, lng: -97.7530, type: 'safety', note: 'Well-lit pedestrian bridge' }
+        ],
+        customSplitOffsets: {}
+      }
+    ];
+
+    const state = {
+      units: localStorage.getItem('sc_units') || 'mi',
+      theme: localStorage.getItem('sc_theme') || 'light',
+      snapToRoads: true,
+      activePinType: null,
+      mapStyle: 'voyager',
+
+      // Active route data
+      routeId: 'sample-5k-tempo',
+      routeName: 'Morning 5K Negative Split',
+      strategy: 'negative',
+      basePaceSecPerKm: 317,
+      intensity: 6,
+      waypoints: [],      // [[lat, lng], ...]
+      trackPoints: [],    // [{lat, lng, ele, cumDistM}]
+      pins: [],           // [{lat, lng, type, note}]
+      customSplitOffsets: {}, // { splitIndex: deltaSecPerUnit }
+      computedSplits: [], // [{index, startM, endM, distM, elevGainM, gradePct, paceSecPerUnit, segTimeSec, cumTimeSec, zone}]
+
+      // Personal pace zones (sec per km upper bounds: slower -> faster)
+      zones: [
+        { id: 1, name: 'Z1 Recovery',  color: '#3b82f6', minSecKm: 380, maxSecKm: 999, desc: 'Conversational, warmups' },
+        { id: 2, name: 'Z2 Aerobic',   color: '#10b981', minSecKm: 335, maxSecKm: 380, desc: 'Base endurance builder' },
+        { id: 3, name: 'Z3 Tempo',     color: '#f59e0b', minSecKm: 300, maxSecKm: 335, desc: 'Comfortably hard cruise' },
+        { id: 4, name: 'Z4 Threshold', color: '#f97316', minSecKm: 272, maxSecKm: 300, desc: 'Lactate threshold / 10K' },
+        { id: 5, name: 'Z5 VO2 Max',   color: '#ec4899', minSecKm: 0,   maxSecKm: 272, desc: 'Fast surges & intervals' }
+      ],
+
+      savedRoutes: [],
+      runLog: [],
+
+      // Live Run State
+      liveActive: false,
+      liveMode: null, // 'gps' | 'sim'
+      liveStartTime: null,
+      liveElapsedSec: 0,
+      liveDistM: 0,
+      liveLastLatLng: null,
+      liveWatchId: null,
+      liveTimerId: null,
+      liveLastSplitSpoken: 0,
+      audioCoach: true
+    };
+
+    let map, tileLayer, routeLayerGroup, markerLayerGroup, pinLayerGroup, hoverMarker;
+
+    /* =========================================================================
+       UTILITIES & FORMATTING
+       ========================================================================= */
+
+    function unitMeters() { return state.units === 'mi' ? MI_TO_M : KM_TO_M; }
+    function unitLabel() { return state.units === 'mi' ? 'mi' : 'km'; }
+
+    function secKmToUnit(secPerKm) {
+      return state.units === 'mi' ? secPerKm * 1.609344 : secPerKm;
+    }
+    function secUnitToKm(secPerUnit) {
+      return state.units === 'mi' ? secPerUnit / 1.609344 : secPerUnit;
+    }
+
+    function fmtPace(sec) {
+      if (!isFinite(sec) || sec <= 0) return '--:--';
+      const r = Math.round(sec);
+      const m = Math.floor(r / 60);
+      const s = r % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function fmtDuration(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const r = Math.round(sec);
+      const h = Math.floor(r / 3600);
+      const m = Math.floor((r % 3600) / 60);
+      const s = r % 60;
+      if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function haversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function getZoneForPaceKm(secPerKm) {
+      for (const z of state.zones) {
+        if (secPerKm >= z.minSecKm && secPerKm < z.maxSecKm) return z;
+      }
+      return secPerKm < state.zones[4].maxSecKm ? state.zones[4] : state.zones[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    /* =========================================================================
+       MAP INITIALIZATION
+       ========================================================================= */
+
+    const TILE_LAYERS = {
+      voyager: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      },
+      topo: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri',
+        maxZoom: 19
+      },
+      satellite: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri',
+        maxZoom: 19
+      },
+      dark: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attr: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+        darkFilter: true
+      },
+      osm: {
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        attr: 'Tiles &copy; Esri',
+        maxZoom: 19
+      }
+    };
+
+    function initMap() {
+      map = L.map('map', { zoomControl: false }).setView([33.433, -111.930], 14);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+      setMapStyle(state.theme === 'dark' ? 'dark' : 'voyager');
+
+      routeLayerGroup = L.layerGroup().addTo(map);
+      markerLayerGroup = L.layerGroup().addTo(map);
+      pinLayerGroup = L.layerGroup().addTo(map);
+
+      map.on('click', onMapClick);
+    }
+
+    function setMapStyle(styleKey) {
+      state.mapStyle = styleKey;
+      const sel = document.getElementById('mapStyleSelect');
+      if (sel) sel.value = styleKey;
+      if (tileLayer) map.removeLayer(tileLayer);
+      const cfg = TILE_LAYERS[styleKey] || TILE_LAYERS.voyager;
+      const mapEl = document.getElementById('map');
+      if (mapEl) mapEl.classList.toggle('map-dark-tiles', !!cfg.darkFilter);
+      tileLayer = L.tileLayer(cfg.url, { attribution: cfg.attr, maxZoom: cfg.maxZoom || 19 }).addTo(map);
+    }
+
+    async function onMapClick(e) {
+      const { lat, lng } = e.latlng;
+      if (state.activePinType) {
+        const meta = PIN_META[state.activePinType];
+        const note = prompt(`Add a note for this ${meta.label} pin (optional):`, meta.label) ?? meta.label;
+        state.pins.push({ lat, lng, type: state.activePinType, note });
+        togglePinMode(state.activePinType); // exit pin mode after dropping
+        renderPins();
+        showToast(`${meta.icon} ${meta.label} pin added`);
+        return;
+      }
+
+      state.waypoints.push([lat, lng]);
+      await rebuildTrackFromWaypoints();
+    }
+
+    /* =========================================================================
+       ROUTING & ELEVATION ENGINE (OSRM Foot Snap + Realistic Offline Fallback)
+       ========================================================================= */
+
+    async function rebuildTrackFromWaypoints(fitBounds = false) {
+      if (state.waypoints.length === 0) {
+        state.trackPoints = [];
+        recomputePacedMap();
+        return;
+      }
+
+      if (state.waypoints.length === 1) {
+        state.trackPoints = [{ lat: state.waypoints[0][0], lng: state.waypoints[0][1], ele: 320, cumDistM: 0 }];
+        recomputePacedMap();
+        return;
+      }
+
+      let rawCoords = null;
+
+      if (state.snapToRoads && state.waypoints.length >= 2) {
+        try {
+          const coordStr = state.waypoints.map(p => `${p[1].toFixed(5)},${p[0].toFixed(5)}`).join(';');
+          const url = `https://router.project-osrm.org/route/v1/foot/${coordStr}?overview=full&geometries=geojson`;
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 3500);
+          const res = await fetch(url, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.routes && data.routes[0] && data.routes[0].geometry) {
+              rawCoords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+            }
+          }
+        } catch (err) {
+          // Graceful fallback to direct path if offline or OSRM unavailable
+        }
+      }
+
+      if (!rawCoords) {
+        rawCoords = densifyLine(state.waypoints, 45);
+      }
+
+      // Compute cumulative distance and smooth realistic elevation profile
+      const pts = [];
+      let cumM = 0;
+      for (let i = 0; i < rawCoords.length; i++) {
+        const [lat, lng] = rawCoords[i];
+        if (i > 0) cumM += haversineM(rawCoords[i - 1][0], rawCoords[i - 1][1], lat, lng);
+        // Smooth deterministic terrain elevation (replaced by real elevation if API responds)
+        const synthEle = 320
+          + Math.sin(lat * 420 + lng * 310) * 14
+          + Math.cos(cumM / 480) * 9
+          + Math.sin(cumM / 1150) * 12;
+        pts.push({ lat, lng, ele: synthEle, cumDistM: cumM });
+      }
+
+      state.trackPoints = pts;
+      recomputePacedMap();
+
+      if (fitBounds && pts.length > 1) {
+        const bounds = L.latLngBounds(pts.map(p => [p.lat, p.lng]));
+        map.fitBounds(bounds, { padding: [36, 36] });
+      }
+
+      // Attempt live Open-Meteo elevation enrichment asynchronously
+      enrichElevationAsync(pts);
+    }
+
+    function densifyLine(waypoints, stepM) {
+      const out = [waypoints[0]];
+      for (let i = 1; i < waypoints.length; i++) {
+        const a = waypoints[i - 1], b = waypoints[i];
+        const d = haversineM(a[0], a[1], b[0], b[1]);
+        const steps = Math.max(1, Math.ceil(d / stepM));
+        for (let s = 1; s <= steps; s++) {
+          const t = s / steps;
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+      }
+      return out;
+    }
+
+    async function enrichElevationAsync(pts) {
+      if (pts.length < 2) return;
+      try {
+        // Sample up to 60 points for Open-Meteo elevation API
+        const maxSamples = 60;
+        const step = Math.max(1, Math.floor((pts.length - 1) / (maxSamples - 1)));
+        const idxs = [];
+        for (let i = 0; i < pts.length; i += step) idxs.push(i);
+        if (idxs[idxs.length - 1] !== pts.length - 1) idxs.push(pts.length - 1);
+
+        const lats = idxs.map(i => pts[i].lat.toFixed(5)).join(',');
+        const lngs = idxs.map(i => pts[i].lng.toFixed(5)).join(',');
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3500);
+        const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.elevation || data.elevation.length !== idxs.length) return;
+
+        // Interpolate real elevations back across pts
+        for (let k = 0; k < idxs.length - 1; k++) {
+          const i0 = idxs[k], i1 = idxs[k + 1];
+          const e0 = data.elevation[k], e1 = data.elevation[k + 1];
+          for (let j = i0; j <= i1; j++) {
+            const t = i1 === i0 ? 0 : (j - i0) / (i1 - i0);
+            pts[j].ele = e0 + (e1 - e0) * t;
+          }
+        }
+        // Only redraw if still the same track
+        if (state.trackPoints === pts) recomputePacedMap();
+      } catch (_) {
+        // Keep synthetic terrain silently
+      }
+    }
+
+    /* =========================================================================
+       PACED MAP & SPLIT CALCULATION ENGINE
+       ========================================================================= */
+
+    function recomputePacedMap() {
+      const pts = state.trackPoints;
+      const uM = unitMeters();
+      const totalM = pts.length > 0 ? pts[pts.length - 1].cumDistM : 0;
+
+      // Build splits per mile or km
+      const splits = [];
+      if (totalM > 20) {
+        const numFull = Math.floor(totalM / uM);
+        const boundaries = [];
+        for (let i = 1; i <= numFull; i++) boundaries.push(i * uM);
+        if (totalM - numFull * uM > 25) boundaries.push(totalM);
+        if (boundaries.length === 0) boundaries.push(totalM);
+
+        let prevM = 0;
+        const baseUnitPace = secKmToUnit(state.basePaceSecPerKm);
+        const rawPaces = [];
+
+        for (let i = 0; i < boundaries.length; i++) {
+          const endM = boundaries[i];
+          const distM = endM - prevM;
+          const elevStats = calcElevSegment(pts, prevM, endM);
+          const gradePct = distM > 0 ? (elevStats.netM / distM) * 100 : 0;
+
+          let p = baseUnitPace;
+          const progress = boundaries.length > 1 ? i / (boundaries.length - 1) : 0.5;
+          const factor = state.intensity / 100;
+
+          if (state.strategy === 'negative') {
+            // Start slower, finish faster around baseUnitPace
+            p = baseUnitPace * (1 + factor * (0.5 - progress));
+          } else if (state.strategy === 'gap') {
+            // Grade-Adjusted Pace: uphill slower, gentle downhill faster
+            const hillAdjSec = gradePct > 0
+              ? gradePct * (state.units === 'mi' ? 14 : 8.7) * (state.intensity / 6)
+              : gradePct * (state.units === 'mi' ? 6.5 : 4.0) * (state.intensity / 6);
+            p = Math.max(150, baseUnitPace + hillAdjSec);
+          } else if (state.strategy === 'intervals') {
+            // Warmup first split, cooldown last split, alternate fast/recovery in middle
+            if (i === 0) p = baseUnitPace * 1.09;
+            else if (i === boundaries.length - 1 && boundaries.length > 2) p = baseUnitPace * 1.10;
+            else p = (i % 2 === 1) ? baseUnitPace * (1 - factor * 1.15) : baseUnitPace * (1 + factor * 0.6);
+          }
+
+          // Apply any manual user override for this split
+          const offset = state.customSplitOffsets[i] || 0;
+          p = Math.max(150, p + offset);
+
+          rawPaces.push(p);
+          splits.push({
+            index: i,
+            label: (endM - prevM) < uM * 0.96 ? `${(distM / uM).toFixed(2)} ${unitLabel()}` : `${unitLabel().toUpperCase()} ${i + 1}`,
+            startM: prevM,
+            endM,
+            distM,
+            elevGainM: elevStats.gainM,
+            gradePct,
+            paceSecPerUnit: p
+          });
+          prevM = endM;
+        }
+
+        // Compute segment & cumulative times and zones
+        let cumTime = 0;
+        for (const sp of splits) {
+          sp.segTimeSec = (sp.distM / uM) * sp.paceSecPerUnit;
+          cumTime += sp.segTimeSec;
+          sp.cumTimeSec = cumTime;
+          sp.zone = getZoneForPaceKm(secUnitToKm(sp.paceSecPerUnit));
+        }
+      }
+
+      state.computedSplits = splits;
+
+      // Update KPIs, Map Layers, Chart, Splits Table, and Fueling
+      updateKPIs(totalM);
+      renderMapRoute();
+      renderPins();
+      renderElevationPaceChart();
+      renderSplitsTable();
+      renderFuelingPlan();
+      renderCoachBrief();
+      document.getElementById('liveRouteTitle').textContent = state.routeName || 'Untitled Run';
+    }
+
+    function calcElevSegment(pts, startM, endM) {
+      let gainM = 0, firstEle = null, lastEle = null;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (p.cumDistM >= startM && p.cumDistM <= endM) {
+          if (firstEle === null) firstEle = p.ele;
+          if (lastEle !== null && p.ele > lastEle) gainM += (p.ele - lastEle);
+          lastEle = p.ele;
+        }
+      }
+      if (firstEle === null && pts.length > 0) { firstEle = pts[0].ele; lastEle = pts[0].ele; }
+      return { gainM, netM: (lastEle ?? 0) - (firstEle ?? 0) };
+    }
+
+    function updateKPIs(totalM) {
+      const uM = unitMeters();
+      const distUnits = totalM / uM;
+      const totalSec = state.computedSplits.reduce((a, s) => a + s.segTimeSec, 0);
+      const totalGainM = state.computedSplits.reduce((a, s) => a + s.elevGainM, 0);
+      const avgPaceUnit = distUnits > 0 ? totalSec / distUnits : secKmToUnit(state.basePaceSecPerKm);
+
+      document.getElementById('kpiDist').textContent = `${distUnits.toFixed(2)} ${unitLabel()}`;
+      document.getElementById('kpiPoints').textContent = `${state.waypoints.length} waypoints`;
+      document.getElementById('kpiTime').textContent = fmtDuration(totalSec);
+      document.getElementById('kpiAvgPace').textContent = `${fmtPace(avgPaceUnit)} /${unitLabel()} avg`;
+
+      const elevDisp = state.units === 'mi'
+        ? `+${Math.round(totalGainM * M_TO_FT)} ft`
+        : `+${Math.round(totalGainM)} m`;
+      document.getElementById('kpiElev').textContent = elevDisp;
+
+      const gainPerKm = totalM > 0 ? (totalGainM / (totalM / 1000)) : 0;
+      document.getElementById('kpiGrade').textContent =
+        gainPerKm < 8 ? 'Flat & fast' : gainPerKm < 22 ? 'Rolling terrain' : 'Hilly climb';
+
+      // Running calories estimate (~105 kcal per mile / ~65 kcal per km + hill bonus)
+      const cals = Math.round((totalM / 1000) * 65 + totalGainM * 0.45);
+      document.getElementById('kpiCal').textContent = `${cals} kcal`;
+
+      const avgZone = getZoneForPaceKm(secUnitToKm(avgPaceUnit));
+      document.getElementById('kpiZoneSummary').textContent = avgZone.name;
+      document.getElementById('basePaceReadout').textContent = `${fmtPace(secKmToUnit(state.basePaceSecPerKm))} /${unitLabel()}`;
+    }
+
+    /* =========================================================================
+       MAP RENDERING (Color-Coded Paced Polylines + Mile/KM Markers + Pins)
+       ========================================================================= */
+
+    function renderMapRoute() {
+      routeLayerGroup.clearLayers();
+      markerLayerGroup.clearLayers();
+
+      const pts = state.trackPoints;
+      if (pts.length === 0) return;
+
+      if (pts.length > 1 && state.computedSplits.length > 0) {
+        // Dark casing underneath for crisp contrast on all map tiles
+        const allCoords = pts.map(p => [p.lat, p.lng]);
+        L.polyline(allCoords, { color: '#0f172a', weight: 8, opacity: 0.35, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayerGroup);
+
+        // Draw each split segment in its Pace Zone color!
+        for (const sp of state.computedSplits) {
+          const segCoords = [];
+          for (let i = 0; i < pts.length; i++) {
+            const d = pts[i].cumDistM;
+            if (d >= sp.startM && d <= sp.endM) {
+              segCoords.push([pts[i].lat, pts[i].lng]);
+            }
+          }
+          // Connect smoothly to next split boundary
+          const nextPt = pts.find(p => p.cumDistM >= sp.endM);
+          if (nextPt) segCoords.push([nextPt.lat, nextPt.lng]);
+
+          if (segCoords.length >= 2) {
+            const poly = L.polyline(segCoords, {
+              color: sp.zone.color,
+              weight: 5.5,
+              opacity: 0.96,
+              lineCap: 'round',
+              lineJoin: 'round'
+            }).addTo(routeLayerGroup);
+
+            poly.bindTooltip(
+              `<strong>${sp.label}</strong><br/>Target: <b>${fmtPace(sp.paceSecPerUnit)} /${unitLabel()}</b> (${sp.zone.name})<br/>Grade: ${sp.gradePct >= 0 ? '+' : ''}${sp.gradePct.toFixed(1)}%`,
+              { sticky: true }
+            );
+          }
+
+          // Place Mile / KM marker badge at the end of each full split
+          if (sp.index < state.computedSplits.length - 1 && nextPt) {
+            const icon = L.divIcon({
+              className: 'mile-badge',
+              html: `${sp.index + 1}`,
+              iconSize: [22, 22],
+              iconAnchor: [11, 11]
+            });
+            L.marker([nextPt.lat, nextPt.lng], { icon, interactive: false }).addTo(markerLayerGroup);
+          }
+        }
+      }
+
+      // Start & Finish draggable markers
+      if (state.waypoints.length >= 1) {
+        const start = state.waypoints[0];
+        const mStart = L.marker(start, {
+          draggable: true,
+          icon: L.divIcon({ className: 'start-dot', iconSize: [16, 16], iconAnchor: [8, 8] })
+        }).addTo(markerLayerGroup);
+        mStart.bindTooltip('Start (drag to adjust)');
+        mStart.on('dragend', async (ev) => {
+          const ll = ev.target.getLatLng();
+          state.waypoints[0] = [ll.lat, ll.lng];
+          await rebuildTrackFromWaypoints();
+        });
+      }
+
+      if (state.waypoints.length >= 2) {
+        const lastIdx = state.waypoints.length - 1;
+        const end = state.waypoints[lastIdx];
+        const mEnd = L.marker(end, {
+          draggable: true,
+          icon: L.divIcon({ className: 'end-dot', iconSize: [16, 16], iconAnchor: [8, 8] })
+        }).addTo(markerLayerGroup);
+        mEnd.bindTooltip('Finish (drag to adjust)');
+        mEnd.on('dragend', async (ev) => {
+          const ll = ev.target.getLatLng();
+          state.waypoints[lastIdx] = [ll.lat, ll.lng];
+          await rebuildTrackFromWaypoints();
+        });
+      }
+    }
+
+    function renderPins() {
+      pinLayerGroup.clearLayers();
+      state.pins.forEach((pin, idx) => {
+        const meta = PIN_META[pin.type] || PIN_META.water;
+        const icon = L.divIcon({
+          className: 'poi-badge',
+          html: meta.icon,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        const m = L.marker([pin.lat, pin.lng], { icon }).addTo(pinLayerGroup);
+        m.bindPopup(`
+          <div style="font-family:var(--font-sans);min-width:140px;">
+            <strong>${meta.icon} ${meta.label}</strong>
+            <div style="font-size:12px;margin:4px 0 8px;color:#475569;">${escapeHtml(pin.note || '')}</div>
+            <button onclick="removePin(${idx})" style="border:none;background:#fee2e2;color:#b91c1c;padding:4px 8px;border-radius:6px;font-weight:700;cursor:pointer;font-size:11px;">Remove Pin</button>
+          </div>
+        `);
+      });
+    }
+
+    function removePin(idx) {
+      state.pins.splice(idx, 1);
+      renderPins();
+      showToast('Pin removed');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    /* =========================================================================
+       INTERACTIVE DUAL-AXIS ELEVATION & PACE PROFILE CHART (SVG)
+       ========================================================================= */
+
+    function renderElevationPaceChart() {
+      const svg = document.getElementById('profileSvg');
+      const pts = state.trackPoints;
+      if (pts.length < 2 || state.computedSplits.length === 0) {
+        svg.innerHTML = `<text x="50%" y="55%" text-anchor="middle" fill="var(--text-muted)" font-size="12" font-family="var(--font-sans)">Tap the map to draw a running route and see your live paced elevation profile.</text>`;
+        return;
+      }
+
+      const W = 1000, H = 120, padT = 10, padB = 18;
+      const totalM = pts[pts.length - 1].cumDistM || 1;
+      const eles = pts.map(p => p.ele);
+      const minE = Math.min(...eles) - 4;
+      const maxE = Math.max(...eles) + 6;
+      const spanE = Math.max(10, maxE - minE);
+
+      const paces = state.computedSplits.map(s => s.paceSecPerUnit);
+      const minP = Math.min(...paces) - 25;
+      const maxP = Math.max(...paces) + 25;
+      const spanP = Math.max(30, maxP - minP);
+
+      // Build elevation polygon path
+      let areaD = `M 0 ${H - padB}`;
+      let lineD = '';
+      for (let i = 0; i < pts.length; i++) {
+        const x = (pts[i].cumDistM / totalM) * W;
+        const y = padT + (1 - (pts[i].ele - minE) / spanE) * (H - padT - padB);
+        areaD += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+        lineD += (i === 0 ? 'M ' : ' L ') + `${x.toFixed(1)} ${y.toFixed(1)}`;
+      }
+      areaD += ` L ${W} ${H - padB} Z`;
+
+      // Zone colored background bands + Pace step curve
+      let bandsHtml = '';
+      let paceLineD = '';
+      state.computedSplits.forEach((sp, idx) => {
+        const x0 = (sp.startM / totalM) * W;
+        const x1 = (sp.endM / totalM) * W;
+        // Faster pace = higher on chart
+        const py = padT + ((sp.paceSecPerUnit - minP) / spanP) * (H - padT - padB);
+        bandsHtml += `<rect x="${x0.toFixed(1)}" y="0" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${H - padB}" fill="${sp.zone.color}" opacity="0.14"/>`;
+        bandsHtml += `<line x1="${x0.toFixed(1)}" y1="${py.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${sp.zone.color}" stroke-width="3.2" stroke-linecap="round"/>`;
+        if (idx > 0) {
+          bandsHtml += `<line x1="${x0.toFixed(1)}" y1="0" x2="${x0.toFixed(1)}" y2="${H - padB}" stroke="var(--border)" stroke-dasharray="3 3" stroke-width="1"/>`;
+        }
+        paceLineD += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="var(--text-muted)" font-size="10" font-family="var(--font-mono)">${sp.index + 1}${unitLabel()}</text>`;
+      });
+
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = `
+        ${bandsHtml}
+        <path d="${areaD}" fill="var(--text-muted)" opacity="0.16"/>
+        <path d="${lineD}" fill="none" stroke="var(--text-muted)" stroke-width="1.6" opacity="0.7"/>
+        ${paceLineD}
+        <line id="chartCursor" x1="-10" y1="0" x2="-10" y2="${H - padB}" stroke="var(--accent)" stroke-width="2" opacity="0"/>
+      `;
+
+      // Scrubbing interaction
+      const onMove = (clientX) => {
+        const rect = svg.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const targetM = pct * totalM;
+        const pt = pts.reduce((best, p) => Math.abs(p.cumDistM - targetM) < Math.abs(best.cumDistM - targetM) ? p : best, pts[0]);
+        const sp = state.computedSplits.find(s => targetM >= s.startM && targetM <= s.endM) || state.computedSplits[state.computedSplits.length - 1];
+
+        const cur = document.getElementById('chartCursor');
+        if (cur) {
+          cur.setAttribute('x1', (pct * W).toFixed(1));
+          cur.setAttribute('x2', (pct * W).toFixed(1));
+          cur.setAttribute('opacity', '1');
+        }
+
+        const eleDisp = state.units === 'mi' ? `${Math.round(pt.ele * M_TO_FT)} ft` : `${Math.round(pt.ele)} m`;
+        document.getElementById('chartReadout').innerHTML = `
+          <span>Dist: <strong>${(pt.cumDistM / unitMeters()).toFixed(2)} ${unitLabel()}</strong></span>
+          <span>Elev: <strong>${eleDisp}</strong></span>
+          <span>Pace: <strong style="color:${sp.zone.color}">${fmtPace(sp.paceSecPerUnit)} /${unitLabel()}</strong></span>
+        `;
+
+        if (!hoverMarker) {
+          hoverMarker = L.circleMarker([pt.lat, pt.lng], { radius: 7, color: '#fff', weight: 2.5, fillColor: sp.zone.color, fillOpacity: 1 }).addTo(map);
+        } else {
+          hoverMarker.setLatLng([pt.lat, pt.lng]).setStyle({ fillColor: sp.zone.color });
+        }
+      };
+
+      svg.onmousemove = (e) => onMove(e.clientX);
+      svg.ontouchmove = (e) => { if (e.touches[0]) onMove(e.touches[0].clientX); };
+      svg.onmouseleave = () => {
+        const cur = document.getElementById('chartCursor');
+        if (cur) cur.setAttribute('opacity', '0');
+        if (hoverMarker) { map.removeLayer(hoverMarker); hoverMarker = null; }
+      };
+    }
+
+    /* =========================================================================
+       SPLITS TABLE, FUELING PLANNER & PRINTABLE PACE BAND
+       ========================================================================= */
+
+    function renderSplitsTable() {
+      const box = document.getElementById('splitsContainer');
+      if (state.computedSplits.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">Draw a route on the Map Studio to view and customize your splits.</div>`;
+        return;
+      }
+
+      const paces = state.computedSplits.map(s => s.paceSecPerUnit);
+      const minP = Math.min(...paces), maxP = Math.max(...paces);
+
+      box.innerHTML = state.computedSplits.map((sp) => {
+        // Faster pace = longer bar
+        const pct = maxP === minP ? 75 : 42 + (1 - (sp.paceSecPerUnit - minP) / (maxP - minP)) * 55;
+        return `
+          <div class="split-row">
+            <div class="split-num mono">${sp.label}</div>
+            <div class="split-bar-wrap">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="zone-pill" style="background:${sp.zone.color}">${sp.zone.name}</span>
+                <span class="split-grade mono" style="font-size:11.5px;color:var(--text-muted);">
+                  ${sp.gradePct >= 0 ? '+' : ''}${sp.gradePct.toFixed(1)}% grade
+                </span>
+              </div>
+              <div class="split-bar-track">
+                <div class="split-bar-fill" style="width:${pct.toFixed(0)}%;background:${sp.zone.color};"></div>
+              </div>
+            </div>
+            <div class="mini-stepper">
+              <button onclick="nudgeSplit(${sp.index}, -5)" title="5s faster">−</button>
+              <span class="mono" style="font-weight:700;font-size:13px;min-width:46px;text-align:center;">${fmtPace(sp.paceSecPerUnit)}</span>
+              <button onclick="nudgeSplit(${sp.index}, 5)" title="5s slower">+</button>
+            </div>
+            <div class="split-cum mono" style="font-size:12.5px;text-align:right;color:var(--text-muted);">
+              ${fmtDuration(sp.cumTimeSec)}
+            </div>
+            <div class="split-grade mono" style="font-size:12px;text-align:right;color:var(--text-muted);">
+              +${state.units === 'mi' ? Math.round(sp.elevGainM * M_TO_FT) + 'ft' : Math.round(sp.elevGainM) + 'm'}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function nudgeSplit(idx, deltaSec) {
+      state.customSplitOffsets[idx] = (state.customSplitOffsets[idx] || 0) + deltaSec;
+      recomputePacedMap();
+    }
+
+    function resetCustomSplits() {
+      state.customSplitOffsets = {};
+      recomputePacedMap();
+      showToast('Splits reset to active strategy');
+    }
+
+    function renderFuelingPlan() {
+      const tempF = Number(document.getElementById('tempSlider').value);
+      document.getElementById('tempReadout').textContent = `${tempF}°F`;
+
+      const totalSec = state.computedSplits.reduce((a, s) => a + s.segTimeSec, 0);
+      const mins = totalSec / 60;
+      const heatFactor = tempF > 70 ? 1 + (tempF - 70) * 0.025 : 1;
+
+      const waterOz = Math.max(8, Math.round((mins / 60) * 18 * heatFactor));
+      const waterMl = Math.round(waterOz * 29.57);
+      const carbsG = mins < 45 ? 0 : Math.round((mins / 60) * 45);
+      const gels = carbsG === 0 ? 0 : Math.max(1, Math.round(carbsG / 23));
+      const sodiumMg = mins < 40 ? 200 : Math.round((mins / 60) * 450 * heatFactor);
+
+      document.getElementById('fuelingContainer').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Hydration Target</div>
+          <div class="kpi-val mono">${waterOz} oz</div>
+          <div class="kpi-sub">${waterMl} ml total (${tempF > 75 ? 'Hot weather boost' : 'Standard'})</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Carbs / Energy Gels</div>
+          <div class="kpi-val mono">${gels === 0 ? 'None needed' : `${gels} gel${gels > 1 ? 's' : ''}`}</div>
+          <div class="kpi-sub">${carbsG === 0 ? 'Run under 45 min — water only' : `~${carbsG}g carbs (every ~35 min)`}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Electrolytes (Sodium)</div>
+          <div class="kpi-val mono">${sodiumMg} mg</div>
+          <div class="kpi-sub">${mins >= 50 ? 'Add electrolyte tab to flask' : 'Light pre-run sip'}</div>
+        </div>
+      `;
+    }
+
+    function openPaceBandModal() {
+      const totalSec = state.computedSplits.reduce((a, s) => a + s.segTimeSec, 0);
+      const rows = state.computedSplits.map(sp => `
+        <tr style="border-bottom:1px solid var(--border);">
+          <td class="mono" style="padding:5px 4px;font-weight:700;">${sp.label}</td>
+          <td class="mono" style="padding:5px 4px;">${fmtPace(sp.paceSecPerUnit)} /${unitLabel()}</td>
+          <td class="mono" style="padding:5px 4px;font-weight:700;">${fmtDuration(sp.cumTimeSec)}</td>
+          <td style="padding:5px 4px;font-size:11px;color:${sp.zone.color};font-weight:700;">${sp.zone.name.split(' ')[0]}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('paceBandPrintable').innerHTML = `
+        <div style="font-weight:800;font-size:15px;margin-bottom:2px;">${escapeHtml(state.routeName)}</div>
+        <div class="mono" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">
+          Goal Finish: ${fmtDuration(totalSec)} • Strategy: ${state.strategy.toUpperCase()}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="text-align:left;border-bottom:2px solid var(--border);color:var(--text-muted);font-size:11px;">
+              <th style="padding:4px;">Split</th>
+              <th style="padding:4px;">Target Pace</th>
+              <th style="padding:4px;">Clock</th>
+              <th style="padding:4px;">Zone</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+      document.getElementById('paceBandModal').classList.add('open');
+    }
+
+    function closePaceBandModal() {
+      document.getElementById('paceBandModal').classList.remove('open');
+    }
+
+    function copyPaceBandText() {
+      const lines = [
+        `${state.routeName} — StrideCraft Pace Band`,
+        ...state.computedSplits.map(sp => `${sp.label}: ${fmtPace(sp.paceSecPerUnit)}/${unitLabel()}  (Clock: ${fmtDuration(sp.cumTimeSec)})`)
+      ];
+      navigator.clipboard?.writeText(lines.join('\n'));
+      showToast('Pace band copied to clipboard');
+    }
+
+    /* =========================================================================
+       LIVE GPS RUNNER + GHOST PACER + AUDIO COACH
+       ========================================================================= */
+
+    function setCoachStyle(style) {
+      state.coachStyle = style;
+      showToast(`Audio Coach style: ${style === 'encouraging' ? 'Encouraging' : style === 'data' ? 'Data-Only' : 'Race-Day Push'}`);
+    }
+
+    function toggleAudioCoach() {
+      state.audioCoach = !state.audioCoach;
+      document.getElementById('audioCoachBtn').textContent = state.audioCoach ? '🔊 Audio Coach ON' : '🔇 Audio Coach OFF';
+    }
+
+    function speakCue(text) {
+      if (!state.audioCoach || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 1.03;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function toggleLiveRun(mode) {
+      if (state.liveActive) {
+        stopLiveTimers();
+        state.liveActive = false;
+        document.getElementById('startGpsBtn').textContent = 'Resume GPS Run';
+        document.getElementById('startSimBtn').textContent = 'Resume Demo';
+        showToast('Run paused');
+        return;
+      }
+
+      state.liveActive = true;
+      state.liveMode = mode;
+      if (state.liveElapsedSec === 0) {
+        state.liveDistM = 0;
+        state.liveLastSplitSpoken = 0;
+        speakCue(`Starting ${state.routeName}. Have a great run!`);
+      }
+
+      document.getElementById('finishRunBtn').style.display = 'inline-flex';
+      document.getElementById('startGpsBtn').textContent = mode === 'gps' ? 'Pause Run' : 'Start GPS Run';
+      document.getElementById('startSimBtn').textContent = mode === 'sim' ? 'Pause Demo' : 'Demo Simulation';
+
+      if (mode === 'gps' && 'geolocation' in navigator) {
+        state.liveWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { latitude, longitude, accuracy } = pos.coords;
+            if (accuracy > 45) return;
+            if (state.liveLastLatLng) {
+              const d = haversineM(state.liveLastLatLng[0], state.liveLastLatLng[1], latitude, longitude);
+              if (d > 2 && d < 80) state.liveDistM += d;
+            }
+            state.liveLastLatLng = [latitude, longitude];
+            updateLiveHUD();
+          },
+          () => showToast('GPS signal unavailable — try Demo Simulation indoors'),
+          { enableHighAccuracy: true, maximumAge: 2000 }
+        );
+      }
+
+      state.liveTimerId = setInterval(() => {
+        state.liveElapsedSec += 1;
+        if (state.liveMode === 'sim') {
+          // Simulate running slightly faster than planned pace (~1.5% ahead)
+          const targetSpeedMps = 1000 / Math.max(180, state.basePaceSecPerKm);
+          const jitter = 0.97 + Math.sin(state.liveElapsedSec / 6) * 0.06;
+          state.liveDistM += targetSpeedMps * 1.02 * jitter * 6; // 6x speed in demo so user sees splits fast
+        }
+        updateLiveHUD();
+      }, 1000);
+    }
+
+    function stopLiveTimers() {
+      if (state.liveWatchId !== null && 'geolocation' in navigator) {
+        navigator.geolocation.clearWatch(state.liveWatchId);
+        state.liveWatchId = null;
+      }
+      if (state.liveTimerId) {
+        clearInterval(state.liveTimerId);
+        state.liveTimerId = null;
+      }
+    }
+
+    function updateLiveHUD() {
+      const uM = unitMeters();
+      const distU = state.liveDistM / uM;
+      document.getElementById('liveTime').textContent = fmtDuration(state.liveElapsedSec);
+      document.getElementById('liveDist').textContent = `${distU.toFixed(2)} ${unitLabel()}`;
+
+      const curPaceSec = distU > 0.02 ? (state.liveElapsedSec / (state.liveMode === 'sim' ? distU / 6 : distU)) : 0;
+      const effectiveElapsed = state.liveMode === 'sim' ? state.liveElapsedSec * 6 : state.liveElapsedSec;
+      const avgPace = distU > 0.02 ? effectiveElapsed / distU : 0;
+      document.getElementById('livePace').textContent = avgPace > 0 ? `${fmtPace(avgPace)} /${unitLabel()}` : '--:--';
+
+      // Compare against planned Ghost Pacer cumulative time at this exact distance
+      const activeSplit = state.computedSplits.find(s => state.liveDistM >= s.startM && state.liveDistM <= s.endM)
+        || state.computedSplits[state.computedSplits.length - 1];
+
+      if (activeSplit) {
+        const splitFrac = activeSplit.distM > 0 ? (state.liveDistM - activeSplit.startM) / activeSplit.distM : 0;
+        const prevCum = activeSplit.cumTimeSec - activeSplit.segTimeSec;
+        const ghostSecAtDist = prevCum + splitFrac * activeSplit.segTimeSec;
+        const diffSec = Math.round(ghostSecAtDist - effectiveElapsed); // positive = ahead
+
+        const ghostEl = document.getElementById('ghostStatus');
+        if (diffSec >= 0) {
+          ghostEl.className = 'ghost-status mono ghost-ahead';
+          ghostEl.textContent = `▲ ${fmtDuration(diffSec)} ahead of Ghost Pacer`;
+        } else {
+          ghostEl.className = 'ghost-status mono ghost-behind';
+          ghostEl.textContent = `▼ ${fmtDuration(Math.abs(diffSec))} behind Ghost Pacer`;
+        }
+
+        document.getElementById('liveSplitPreview').innerHTML = `
+          Currently in <strong>${activeSplit.label}</strong> • Target: <strong class="mono">${fmtPace(activeSplit.paceSecPerUnit)} /${unitLabel()}</strong>
+          (<span style="color:${activeSplit.zone.color};font-weight:700;">${activeSplit.zone.name}</span>) • Grade: ${activeSplit.gradePct >= 0 ? '+' : ''}${activeSplit.gradePct.toFixed(1)}%
+        `;
+
+        // Spoken Audio Cue on every completed Mile/KM
+        const completedWhole = Math.floor(distU);
+        if (completedWhole > state.liveLastSplitSpoken && completedWhole > 0) {
+          state.liveLastSplitSpoken = completedWhole;
+          const unitWord = unitLabel() === 'mi' ? 'Mile' : 'Kilometer';
+          const statusWord = diffSec >= 0 ? `${Math.abs(diffSec)} seconds ahead of pace` : `${Math.abs(diffSec)} seconds behind pace`;
+          const style = state.coachStyle || 'encouraging';
+          if (style === 'data') {
+            speakCue(`${unitWord} ${completedWhole}. ${statusWord}. Next target ${fmtPace(activeSplit.paceSecPerUnit)}.`);
+          } else if (style === 'raceday') {
+            const push = diffSec >= 0 ? 'Hold that rhythm and stay sharp!' : 'Dig in, quicken your cadence, and lock onto your ghost pacer!';
+            speakCue(`${unitWord} ${completedWhole} done! You are ${statusWord}. ${push}`);
+          } else {
+            const cheer = diffSec >= 0 ? 'Awesome control—relax your shoulders and keep cruising!' : 'No stress—stay tall, breathe steady, and ease back into rhythm.';
+            speakCue(`${unitWord} ${completedWhole} complete. You are ${statusWord}. ${cheer}`);
+          }
+        }
+      }
+    }
+
+    function finishAndLogRun() {
+      stopLiveTimers();
+      state.liveActive = false;
+      const effectiveElapsed = state.liveMode === 'sim' ? state.liveElapsedSec * 6 : state.liveElapsedSec;
+      const entry = {
+        id: 'run-' + Date.now(),
+        date: new Date().toLocaleDateString(),
+        name: state.routeName,
+        distM: state.liveDistM,
+        timeSec: effectiveElapsed
+      };
+      state.runLog.unshift(entry);
+      localStorage.setItem('sc_run_log', JSON.stringify(state.runLog));
+
+      // Reset live state
+      state.liveElapsedSec = 0;
+      state.liveDistM = 0;
+      state.liveLastLatLng = null;
+      document.getElementById('finishRunBtn').style.display = 'none';
+      document.getElementById('startGpsBtn').textContent = 'Start GPS Run';
+      document.getElementById('startSimBtn').textContent = 'Demo Simulation';
+      document.getElementById('liveTime').textContent = '00:00';
+      document.getElementById('liveDist').textContent = `0.00 ${unitLabel()}`;
+      document.getElementById('livePace').textContent = '--:--';
+
+      renderRunLog();
+      publishRunToClub({
+        route_name: entry.name,
+        dist_m: entry.distM,
+        time_sec: entry.timeSec,
+        strategy: state.strategy,
+        note: 'Completed live with StrideCraft Ghost Pacer!'
+      });
+      showToast('Run saved & posted to your Club Feed!');
+      switchView('club');
+    }
+
+    /* =========================================================================
+       LIBRARY, GPX IMPORT/EXPORT & TRAINING ZONES CALCULATOR
+       ========================================================================= */
+
+    function loadStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sc_saved_routes') || 'null');
+        state.savedRoutes = Array.isArray(saved) && saved.length ? saved : [...SAMPLE_ROUTES];
+      } catch (_) {
+        state.savedRoutes = [...SAMPLE_ROUTES];
+      }
+      try {
+        state.runLog = JSON.parse(localStorage.getItem('sc_run_log') || '[]');
+      } catch (_) {
+        state.runLog = [];
+      }
+    }
+
+    function saveCurrentRoute() {
+      const name = document.getElementById('routeNameInput').value.trim() || 'Untitled Run';
+      state.routeName = name;
+      const record = {
+        id: state.routeId || ('route-' + Date.now()),
+        name,
+        strategy: state.strategy,
+        basePaceSecPerKm: state.basePaceSecPerKm,
+        intensity: state.intensity,
+        waypoints: state.waypoints,
+        pins: state.pins,
+        customSplitOffsets: state.customSplitOffsets
+      };
+      const idx = state.savedRoutes.findIndex(r => r.id === record.id);
+      if (idx >= 0) state.savedRoutes[idx] = record;
+      else state.savedRoutes.unshift(record);
+      localStorage.setItem('sc_saved_routes', JSON.stringify(state.savedRoutes));
+      renderSavedRoutes();
+      showToast(`Saved "${name}"`);
+    }
+
+    async function loadRouteById(id) {
+      const r = state.savedRoutes.find(x => x.id === id);
+      if (!r) return;
+      state.routeId = r.id;
+      state.routeName = r.name;
+      state.strategy = r.strategy || 'negative';
+      state.basePaceSecPerKm = r.basePaceSecPerKm || 317;
+      state.intensity = r.intensity ?? 6;
+      state.waypoints = r.waypoints.map(p => [...p]);
+      state.pins = (r.pins || []).map(p => ({ ...p }));
+      state.customSplitOffsets = { ...(r.customSplitOffsets || {}) };
+
+      document.getElementById('routeNameInput').value = state.routeName;
+      document.getElementById('intensitySlider').value = state.intensity;
+      setStrategy(state.strategy, false);
+      switchView('studio');
+      await rebuildTrackFromWaypoints(true);
+      showToast(`Loaded "${r.name}"`);
+    }
+
+    function deleteSavedRoute(id, ev) {
+      ev.stopPropagation();
+      state.savedRoutes = state.savedRoutes.filter(r => r.id !== id);
+      localStorage.setItem('sc_saved_routes', JSON.stringify(state.savedRoutes));
+      renderSavedRoutes();
+      showToast('Route deleted');
+    }
+
+    function renderSavedRoutes() {
+      const grid = document.getElementById('savedRoutesGrid');
+      grid.innerHTML = state.savedRoutes.map(r => {
+        let estM = 0;
+        for (let i = 1; i < r.waypoints.length; i++) {
+          estM += haversineM(r.waypoints[i - 1][0], r.waypoints[i - 1][1], r.waypoints[i][0], r.waypoints[i][1]);
+        }
+        return `
+          <div class="route-card" onclick="loadRouteById('${r.id}')" style="cursor:pointer;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <strong style="font-size:14.5px;">${escapeHtml(r.name)}</strong>
+              <button class="icon-btn" style="height:24px;min-width:24px;padding:0;font-size:11px;" onclick="deleteSavedRoute('${r.id}', event)" title="Delete">✕</button>
+            </div>
+            <div class="route-card-meta mono">
+              <span>~<strong>${(estM / unitMeters()).toFixed(1)} ${unitLabel()}</strong></span>
+              <span>Pace: <strong>${fmtPace(secKmToUnit(r.basePaceSecPerKm))}/${unitLabel()}</strong></span>
+              <span>Mode: <strong>${r.strategy}</strong></span>
+            </div>
+            <div style="font-size:11.5px;color:var(--accent);font-weight:700;">Open in Paced Map Studio →</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRunLog() {
+      const box = document.getElementById('runLogList');
+      const totalM = state.runLog.reduce((a, r) => a + r.distM, 0);
+      document.getElementById('runLogSummary').textContent =
+        `${state.runLog.length} logged runs • ${(totalM / unitMeters()).toFixed(2)} ${unitLabel()} total`;
+
+      if (state.runLog.length === 0) {
+        box.innerHTML = `<div style="color:var(--text-muted);font-size:13px;">No completed runs yet. Try the <strong>Live Pacer</strong> tab (or Demo Simulation) to log your first paced run!</div>`;
+        return;
+      }
+
+      box.innerHTML = state.runLog.map(r => {
+        const dU = r.distM / unitMeters();
+        const avgP = dU > 0 ? r.timeSec / dU : 0;
+        return `
+          <div class="split-row" style="grid-template-columns: 90px 1fr 90px 90px;">
+            <span class="mono" style="font-size:12px;color:var(--text-muted);">${r.date}</span>
+            <strong>${escapeHtml(r.name)}</strong>
+            <span class="mono" style="font-weight:700;">${dU.toFixed(2)} ${unitLabel()}</span>
+            <span class="mono" style="color:var(--accent);font-weight:700;">${fmtPace(avgP)} /${unitLabel()}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportGPX() {
+      if (state.trackPoints.length < 2) {
+        showToast('Add at least 2 points on the map first');
+        return;
+      }
+      const trkpts = state.trackPoints.map(p =>
+        `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><ele>${p.ele.toFixed(1)}</ele></trkpt>`
+      ).join('\n');
+      const wpts = state.pins.map(p =>
+        `  <wpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}"><name>${escapeHtml(p.note || p.type)}</name></wpt>`
+      ).join('\n');
+
+      const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="StrideCraft Running Studio" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>${escapeHtml(state.routeName)}</name></metadata>
+${wpts}
+  <trk>
+    <name>${escapeHtml(state.routeName)}</name>
+    <trkseg>
+${trkpts}
+    </trkseg>
+  </trk>
+</gpx>`;
+
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.routeName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'stridecraft_route'}.gpx`;
+      a.click();
+      showToast('GPX exported (ready for Garmin, Apple Watch, Strava)');
+    }
+
+    function importGPX(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const xml = new DOMParser().parseFromString(reader.result, 'text/xml');
+          const trkpts = Array.from(xml.querySelectorAll('trkpt'));
+          if (trkpts.length < 2) { showToast('No track points found in GPX'); return; }
+
+          const pts = [];
+          let cumM = 0;
+          trkpts.forEach((node, i) => {
+            const lat = parseFloat(node.getAttribute('lat'));
+            const lng = parseFloat(node.getAttribute('lon'));
+            const eleNode = node.querySelector('ele');
+            const ele = eleNode ? parseFloat(eleNode.textContent) : 300;
+            if (i > 0) cumM += haversineM(pts[i - 1].lat, pts[i - 1].lng, lat, lng);
+            pts.push({ lat, lng, ele, cumDistM: cumM });
+          });
+
+          const nameNode = xml.querySelector('trk > name') || xml.querySelector('metadata > name');
+          state.routeId = 'gpx-' + Date.now();
+          state.routeName = nameNode ? nameNode.textContent : file.name.replace(/\.gpx$/i, '');
+          document.getElementById('routeNameInput').value = state.routeName;
+          state.waypoints = [
+            [pts[0].lat, pts[0].lng],
+            [pts[pts.length - 1].lat, pts[pts.length - 1].lng]
+          ];
+          state.trackPoints = pts;
+          state.customSplitOffsets = {};
+
+          switchView('studio');
+          recomputePacedMap();
+          map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])), { padding: [36, 36] });
+          showToast(`Imported GPX: ${state.routeName}`);
+        } catch (_) {
+          showToast('Could not parse GPX file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function recalcZones() {
+      const distKm = parseFloat(document.getElementById('raceDistSelect').value);
+      const raw = document.getElementById('raceTimeInput').value.trim();
+      const parts = raw.split(':').map(Number);
+      if (parts.some(isNaN) || parts.length < 2) {
+        showToast('Enter time as MM:SS or H:MM:SS');
+        return;
+      }
+      const totalSec = parts.length === 3
+        ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+        : parts[0] * 60 + parts[1];
+
+      // Riegel equivalent 5K pace as reference threshold anchor
+      const eq5kSec = totalSec * Math.pow(5 / distKm, 1.06);
+      const pace5kKm = eq5kSec / 5;
+
+      state.zones = [
+        { id: 1, name: 'Z1 Recovery',  color: '#3b82f6', minSecKm: pace5kKm * 1.27, maxSecKm: 999,             desc: 'Easy conversational & recovery' },
+        { id: 2, name: 'Z2 Aerobic',   color: '#10b981', minSecKm: pace5kKm * 1.15, maxSecKm: pace5kKm * 1.27, desc: 'Daily endurance & long runs' },
+        { id: 3, name: 'Z3 Tempo',     color: '#f59e0b', minSecKm: pace5kKm * 1.06, maxSecKm: pace5kKm * 1.15, desc: 'Steady marathon / cruise effort' },
+        { id: 4, name: 'Z4 Threshold', color: '#f97316', minSecKm: pace5kKm * 0.99, maxSecKm: pace5kKm * 1.06, desc: 'Lactate threshold / 10K pace' },
+        { id: 5, name: 'Z5 VO2 Max',   color: '#ec4899', minSecKm: 0,               maxSecKm: pace5kKm * 0.99, desc: 'Fast surges & track repeats' }
+      ];
+
+      renderZonesGrid();
+      generateTrainingPlan();
+      recomputePacedMap();
+      showToast('Training zones calibrated & Coach plan updated!');
+    }
+
+    function renderZonesGrid() {
+      const grid = document.getElementById('zonesGrid');
+      grid.innerHTML = state.zones.map(z => {
+        const fast = z.minSecKm === 0 ? `< ${fmtPace(secKmToUnit(z.maxSecKm))}`
+          : z.maxSecKm > 900 ? `> ${fmtPace(secKmToUnit(z.minSecKm))}`
+          : `${fmtPace(secKmToUnit(z.minSecKm))} – ${fmtPace(secKmToUnit(z.maxSecKm))}`;
+        return `
+          <div class="zone-box" style="border-left-color:${z.color};">
+            <div style="font-weight:800;font-size:13px;color:${z.color};">${z.name}</div>
+            <div class="mono" style="font-size:15px;font-weight:700;margin:4px 0;">${fast} /${unitLabel()}</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">${z.desc}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       UI ACTIONS & CONTROLS
+       ========================================================================= */
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`view-${viewName}`).classList.add('active');
+
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      if (viewName === 'studio' && map) {
+        setTimeout(() => map.invalidateSize(), 60);
+      }
+    }
+
+    function setUnits(u) {
+      state.units = u;
+      localStorage.setItem('sc_units', u);
+      document.getElementById('unitMi').classList.toggle('active', u === 'mi');
+      document.getElementById('unitKm').classList.toggle('active', u === 'km');
+      renderZonesGrid();
+      renderSavedRoutes();
+      renderRunLog();
+      renderReadiness();
+      renderTrainingPlanWeek();
+      renderClubUI();
+      recomputePacedMap();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('sc_theme', state.theme);
+      document.documentElement.setAttribute('data-theme', state.theme);
+      if (state.theme === 'dark' && state.mapStyle === 'voyager') setMapStyle('dark');
+      if (state.theme === 'light' && state.mapStyle === 'dark') setMapStyle('voyager');
+    }
+
+    function toggleMobileDrawer(open) {
+      document.getElementById('studioSidebar').classList.toggle('mobile-open', open);
+    }
+
+    function nudgeBasePace(deltaSecPerUnit) {
+      const curUnit = secKmToUnit(state.basePaceSecPerKm);
+      const nextUnit = Math.max(180, Math.min(900, curUnit + deltaSecPerUnit));
+      state.basePaceSecPerKm = secUnitToKm(nextUnit);
+      recomputePacedMap();
+    }
+
+    function setStrategy(strat, recompute = true) {
+      state.strategy = strat;
+      document.querySelectorAll('.strategy-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.strategy === strat);
+      });
+      const labels = {
+        negative: ['Negative Split', 'Negative Split Progression'],
+        gap: ['Hill Effort (GAP)', 'Hill Effort Sensitivity'],
+        even: ['Even Pace', 'Steady Pace'],
+        intervals: ['Tempo / Intervals', 'Surge Intensity']
+      };
+      document.getElementById('strategyBadge').textContent = labels[strat][0];
+      document.getElementById('intensityLabel').textContent = labels[strat][1];
+      document.getElementById('intensityRow').style.display = strat === 'even' ? 'none' : 'block';
+      if (recompute) recomputePacedMap();
+    }
+
+    function updateIntensity(val) {
+      state.intensity = Number(val);
+      document.getElementById('intensityVal').textContent = `${val}%`;
+      recomputePacedMap();
+    }
+
+    function toggleSnap() {
+      state.snapToRoads = !state.snapToRoads;
+      document.getElementById('snapBtn').classList.toggle('active', state.snapToRoads);
+      document.getElementById('routingModeText').textContent = state.snapToRoads ? 'Snap to Paths ON' : 'Freehand Trail Mode';
+      document.getElementById('routingModeText').style.color = state.snapToRoads ? 'var(--z2)' : 'var(--z3)';
+      if (state.waypoints.length >= 2) rebuildTrackFromWaypoints();
+    }
+
+    async function undoWaypoint() {
+      if (state.waypoints.length === 0) return;
+      state.waypoints.pop();
+      await rebuildTrackFromWaypoints();
+    }
+
+    async function reverseRoute() {
+      if (state.waypoints.length < 2) return;
+      state.waypoints.reverse();
+      await rebuildTrackFromWaypoints();
+      showToast('Route direction reversed');
+    }
+
+    async function makeOutAndBack() {
+      if (state.waypoints.length < 2) return;
+      const rev = [...state.waypoints].reverse().slice(1);
+      state.waypoints = [...state.waypoints, ...rev];
+      await rebuildTrackFromWaypoints();
+      showToast('Converted to Out & Back (2× distance)');
+    }
+
+    async function closeLoop() {
+      if (state.waypoints.length < 2) return;
+      state.waypoints.push([...state.waypoints[0]]);
+      await rebuildTrackFromWaypoints();
+      showToast('Loop closed back to Start');
+    }
+
+    function clearRoute() {
+      state.waypoints = [];
+      state.trackPoints = [];
+      state.pins = [];
+      state.customSplitOffsets = {};
+      recomputePacedMap();
+      showToast('Canvas cleared — tap map to start a new route');
+    }
+
+    function togglePinMode(type) {
+      state.activePinType = state.activePinType === type ? null : type;
+      document.querySelectorAll('.pin-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.pin === state.activePinType);
+      });
+      document.getElementById('pinModeHint').textContent = state.activePinType
+        ? `Tap map to place ${PIN_META[state.activePinType].label}`
+        : '';
+      if (state.activePinType) toggleMobileDrawer(false);
+    }
+
+    async function searchLocation(ev) {
+      ev.preventDefault();
+      const q = document.getElementById('locationSearch').value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data && data[0]) {
+          map.setView([parseFloat(data[0].lat), parseFloat(data[0].lon)], 14);
+          showToast(`Moved to ${data[0].display_name.split(',')[0]}`);
+        } else {
+          showToast('Location not found');
+        }
+      } catch (_) {
+        showToast('Search requires an internet connection');
+      }
+    }
+
+    function locateUser() {
+      if (!('geolocation' in navigator)) {
+        showToast('Geolocation not supported in this browser');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+          showToast('Centered on your current location');
+        },
+        () => showToast('Could not access GPS location')
+      );
+    }
+
+    /* =========================================================================
+       AI RUNNING COACH ENGINE (Route Brief, Readiness, Training Plans, Q&A)
+       ========================================================================= */
+
+    const coachState = {
+      readiness: { legs: 2, sleep: 2, soreness: 2 },
+      recommendedAction: null,
+      planWeeks: [],
+      completedWorkouts: {}
+    };
+
+    function initCoach() {
+      try {
+        coachState.completedWorkouts = JSON.parse(localStorage.getItem('sc_coach_done') || '{}');
+      } catch (_) {
+        coachState.completedWorkouts = {};
+      }
+      renderReadiness();
+      generateTrainingPlan();
+      renderCoachBrief();
+    }
+
+    function renderCoachBrief() {
+      const headline = document.getElementById('coachRouteHeadline');
+      const sub = document.getElementById('coachRouteSub');
+      const cuesBox = document.getElementById('coachBriefCues');
+      const recBtn = document.getElementById('applyCoachRecBtn');
+      if (!headline || !cuesBox) return;
+
+      const splits = state.computedSplits;
+      if (!splits.length) {
+        headline.textContent = 'Draw a Route to Unlock Your Coach Brief';
+        sub.textContent = 'Add waypoints on the Map Studio and I will analyze hills, pace zones, and execution cues.';
+        cuesBox.innerHTML = '';
+        recBtn.style.display = 'none';
+        return;
+      }
+
+      const uM = unitMeters();
+      const totalM = splits[splits.length - 1].endM;
+      const distU = totalM / uM;
+      const totalSec = splits.reduce((a, s) => a + s.segTimeSec, 0);
+      const totalGainM = splits.reduce((a, s) => a + s.elevGainM, 0);
+      const gainPerKm = totalM > 0 ? totalGainM / (totalM / 1000) : 0;
+
+      const hardestHill = splits.reduce((best, s) => s.gradePct > best.gradePct ? s : best, splits[0]);
+      const fastestSplit = splits.reduce((best, s) => s.paceSecPerUnit < best.paceSecPerUnit ? s : best, splits[0]);
+      const highEffortCount = splits.filter(s => s.zone.id >= 4).length;
+
+      headline.textContent = `Coach Brief: ${state.routeName || 'Active Route'}`;
+      sub.textContent = `${distU.toFixed(2)} ${unitLabel()} • Est. ${fmtDuration(totalSec)} • ${splits.length} paced splits • Strategy: ${state.strategy.toUpperCase()}`;
+
+      // Smart one-tap recommendation
+      if (gainPerKm >= 16 && state.strategy !== 'gap') {
+        coachState.recommendedAction = { type: 'gap', label: 'Switch Map to Hill Effort (GAP)' };
+      } else if (distU >= (state.units === 'mi' ? 6 : 9.5) && highEffortCount > splits.length * 0.5) {
+        coachState.recommendedAction = { type: 'aerobic', label: 'Dial to Z2 Aerobic Long-Run Pace' };
+      } else if (state.strategy === 'even' && splits.length >= 3) {
+        coachState.recommendedAction = { type: 'negative', label: 'Upgrade to 6% Negative Split' };
+      } else {
+        coachState.recommendedAction = { type: 'calibrated', label: 'Pacing Looks Dialed In ✓' };
+      }
+      recBtn.style.display = 'inline-flex';
+      recBtn.textContent = coachState.recommendedAction.label;
+
+      const cues = [
+        {
+          title: 'Opening Strategy',
+          body: `Start <strong>${splits[0].label}</strong> at <span class="mono">${fmtPace(splits[0].paceSecPerUnit)} /${unitLabel()}</span> (${splits[0].zone.name}). Keep breathing relaxed for the first 5 minutes so your heart rate settles smoothly.`
+        },
+        {
+          title: hardestHill.gradePct > 1.2 ? `Key Climb: ${hardestHill.label}` : 'Terrain & Cadence',
+          body: hardestHill.gradePct > 1.2
+            ? `Your steepest climb is <strong>${hardestHill.label} (+${hardestHill.gradePct.toFixed(1)}%)</strong>. Shorten your stride, lean gently from the ankles, and aim for <span class="mono">${fmtPace(hardestHill.paceSecPerUnit)} /${unitLabel()}</span>.`
+            : `Smooth terrain (${gainPerKm < 8 ? 'flat' : 'gentle rollers'}). Lock into a light, quick <strong>170–180 spm cadence</strong> and focus on relaxed shoulders.`
+        },
+        {
+          title: 'Peak Effort & Finish',
+          body: `Fastest target is <strong>${fastestSplit.label}</strong> at <span class="mono">${fmtPace(fastestSplit.paceSecPerUnit)} /${unitLabel()}</span> (${fastestSplit.zone.name}). ${highEffortCount > 0 ? 'Include 4–5 min of dynamic leg swings and easy jogging before pushing.' : 'Great aerobic builder—keep conversational control.'}`
+        }
+      ];
+
+      cuesBox.innerHTML = cues.map(c => `<div class="coach-cue"><strong>${c.title}</strong>${c.body}</div>`).join('');
+    }
+
+    function applyCoachRecommendation() {
+      const rec = coachState.recommendedAction;
+      if (!rec) return;
+      if (rec.type === 'gap') {
+        setStrategy('gap');
+        showToast('Coach switched your map to Hill Effort (GAP)!');
+      } else if (rec.type === 'aerobic') {
+        const z2MidKm = (state.zones[1].minSecKm + state.zones[1].maxSecKm) / 2;
+        state.basePaceSecPerKm = z2MidKm;
+        setStrategy('negative');
+        showToast('Coach dialed your pace to Z2 Aerobic with a gentle Negative Split!');
+      } else if (rec.type === 'negative') {
+        state.intensity = 6;
+        document.getElementById('intensitySlider').value = 6;
+        document.getElementById('intensityVal').textContent = '6%';
+        setStrategy('negative');
+        showToast('Coach upgraded your map to a 6% Negative Split!');
+      } else {
+        showToast('Your route strategy and pace zones are already well-balanced!');
+      }
+      switchView('studio');
+    }
+
+    function setReadiness(metric, val) {
+      coachState.readiness[metric] = val;
+      const group = document.querySelector(`.readiness-pills[data-metric="${metric}"]`);
+      if (group) {
+        Array.from(group.querySelectorAll('button')).forEach((btn, idx) => {
+          btn.classList.toggle('active', idx + 1 === val);
+        });
+      }
+      renderReadiness();
+    }
+
+    function getReadinessScore() {
+      const { legs, sleep, soreness } = coachState.readiness;
+      // Score from 35 to 100
+      return Math.round(35 + ((legs + sleep + soreness - 3) / 6) * 65);
+    }
+
+    function renderReadiness() {
+      const score = getReadinessScore();
+      const badge = document.getElementById('readinessBadge');
+      const advice = document.getElementById('readinessAdvice');
+      if (!badge || !advice) return;
+
+      badge.textContent = `Readiness: ${score} / 100`;
+      if (score >= 82) {
+        badge.style.background = 'var(--z2)';
+        advice.innerHTML = `<strong>Green Light!</strong> Your body is primed for quality work. Stick to your planned paced map—or push the final split 5–10 sec/${unitLabel()} faster if you feel strong.`;
+      } else if (score >= 60) {
+        badge.style.background = 'var(--z3)';
+        advice.innerHTML = `<strong>Moderate Readiness:</strong> Great day for steady aerobic miles. Consider easing your target pace by <strong>+10–15 sec/${unitLabel()}</strong> and keeping effort smooth in Z2.`;
+      } else {
+        badge.style.background = 'var(--z1)';
+        advice.innerHTML = `<strong>Recovery Focus:</strong> Your legs or sleep are asking for mercy. Dial today's run back into <strong>Z1 Recovery (+25 sec/${unitLabel()})</strong> or swap for a 20-minute walk + hip mobility.`;
+      }
+    }
+
+    function applyReadinessToMap() {
+      const score = getReadinessScore();
+      if (score >= 82) {
+        showToast('Green light—keeping your current target pace!');
+      } else if (score >= 60) {
+        nudgeBasePace(12);
+        showToast(`Coach eased target pace by +12s/${unitLabel()} for steady recovery`);
+      } else {
+        const z1Km = state.zones[0].minSecKm + 15;
+        state.basePaceSecPerKm = z1Km;
+        setStrategy('even');
+        showToast('Coach switched today’s map to Z1 Recovery pace');
+      }
+      switchView('studio');
+    }
+
+    function generateTrainingPlan() {
+      const race = document.getElementById('planRaceSelect')?.value || 'half';
+      const level = document.getElementById('planLevelSelect')?.value || 'intermediate';
+      const days = parseInt(document.getElementById('planDaysSelect')?.value || '4', 10);
+
+      const raceCfg = {
+        '5k':       { weeks: 6,  baseMi: 3.0, peakLongMi: 6.0,  label: '5K' },
+        '10k':      { weeks: 8,  baseMi: 3.5, peakLongMi: 8.5,  label: '10K' },
+        'half':     { weeks: 10, baseMi: 4.0, peakLongMi: 12.0, label: 'Half Marathon' },
+        'marathon': { weeks: 12, baseMi: 5.0, peakLongMi: 20.0, label: 'Marathon' }
+      }[race];
+
+      const levelMult = level === 'beginner' ? 0.8 : level === 'advanced' ? 1.2 : 1.0;
+      const weeks = [];
+
+      for (let w = 1; w <= raceCfg.weeks; w++) {
+        const prog = w / raceCfg.weeks;
+        let phase = 'Aerobic Base';
+        let volFactor = 0.72 + prog * 0.35;
+        if (w === raceCfg.weeks) { phase = 'Race Week Taper'; volFactor = 0.55; }
+        else if (w === raceCfg.weeks - 1) { phase = 'Taper & Sharpen'; volFactor = 0.75; }
+        else if (prog > 0.65) { phase = 'Peak Specificity'; volFactor = 1.0; }
+        else if (prog > 0.32) { phase = 'Strength & Threshold Build'; volFactor = 0.88; }
+
+        const longDistMi = Math.max(2.5, +(raceCfg.peakLongMi * volFactor * levelMult).toFixed(1));
+        const easyDistMi = Math.max(2.0, +(raceCfg.baseMi * volFactor * levelMult).toFixed(1));
+        const qualityDistMi = Math.max(2.5, +((raceCfg.baseMi + 1.0) * volFactor * levelMult).toFixed(1));
+
+        const z1Km = state.zones[0].minSecKm + 10;
+        const z2Km = (state.zones[1].minSecKm + state.zones[1].maxSecKm) / 2;
+        const z3Km = (state.zones[2].minSecKm + state.zones[2].maxSecKm) / 2;
+        const z4Km = (state.zones[3].minSecKm + state.zones[3].maxSecKm) / 2;
+
+        const wList = [
+          {
+            id: `${race}-${level}-w${w}-d1`,
+            day: 'Tue',
+            title: w % 2 === 1 ? 'Aerobic Easy + Strides' : 'Hill Effort Builder',
+            distMi: easyDistMi,
+            strategy: w % 2 === 1 ? 'even' : 'gap',
+            paceKm: z2Km,
+            zoneName: 'Z2 Aerobic',
+            zoneColor: 'var(--z2)',
+            note: w % 2 === 1 ? 'Conversational effort; finish with 4×20s light strides.' : 'Use GAP strategy so uphill effort stays smooth.'
+          },
+          {
+            id: `${race}-${level}-w${w}-d2`,
+            day: 'Thu',
+            title: w === raceCfg.weeks ? 'Race-Pace Shakeout' : (w % 2 === 1 ? 'Threshold Tempo Progression' : 'Speed & Surge Intervals'),
+            distMi: qualityDistMi,
+            strategy: w % 2 === 1 ? 'negative' : 'intervals',
+            paceKm: w % 2 === 1 ? z3Km : z4Km,
+            zoneName: w % 2 === 1 ? 'Z3 Tempo' : 'Z4 Threshold',
+            zoneColor: w % 2 === 1 ? 'var(--z3)' : 'var(--z4)',
+            note: w % 2 === 1 ? 'Build smoothly into Tempo over the second half.' : 'Warmup 1 split, alternate fast surges & easy recovery.'
+          },
+          {
+            id: `${race}-${level}-w${w}-d3`,
+            day: 'Sun',
+            title: w === raceCfg.weeks ? `${raceCfg.label} Race Day!` : 'Long Endurance Run',
+            distMi: w === raceCfg.weeks ? (race === '5k' ? 3.1 : race === '10k' ? 6.2 : race === 'half' ? 13.1 : 26.2) : longDistMi,
+            strategy: w === raceCfg.weeks ? 'negative' : 'negative',
+            paceKm: w === raceCfg.weeks ? z3Km : z2Km,
+            zoneName: w === raceCfg.weeks ? 'Race Effort' : 'Z2 Aerobic',
+            zoneColor: w === raceCfg.weeks ? 'var(--accent)' : 'var(--z2)',
+            note: w === raceCfg.weeks ? 'Start controlled in Mile 1, trust your pace band, finish strong!' : 'Practice fueling & hydration; finish the last 20% slightly quicker.'
+          }
+        ];
+
+        if (days >= 4) {
+          wList.splice(2, 0, {
+            id: `${race}-${level}-w${w}-d4`,
+            day: 'Fri',
+            title: 'Easy Recovery Shakeout',
+            distMi: Math.max(2.0, +(easyDistMi * 0.75).toFixed(1)),
+            strategy: 'even',
+            paceKm: z1Km,
+            zoneName: 'Z1 Recovery',
+            zoneColor: 'var(--z1)',
+            note: 'Keep this super easy—flushes legs before your weekend long run.'
+          });
+        }
+        if (days >= 5) {
+          wList.unshift({
+            id: `${race}-${level}-w${w}-d5`,
+            day: 'Mon',
+            title: 'Easy Aerobic Base',
+            distMi: Math.max(2.5, +(easyDistMi * 0.85).toFixed(1)),
+            strategy: 'even',
+            paceKm: z2Km,
+            zoneName: 'Z2 Aerobic',
+            zoneColor: 'var(--z2)',
+            note: 'Relaxed rhythm to build weekly aerobic volume.'
+          });
+        }
+
+        weeks.push({ week: w, phase, workouts: wList });
+      }
+
+      coachState.planWeeks = weeks;
+      const wkSel = document.getElementById('planWeekSelect');
+      if (wkSel) {
+        const prev = parseInt(wkSel.value || '1', 10);
+        wkSel.innerHTML = weeks.map(wk => `<option value="${wk.week}">Week ${wk.week} of ${weeks.length}</option>`).join('');
+        wkSel.value = String(Math.min(prev || 1, weeks.length));
+      }
+      renderTrainingPlanWeek();
+    }
+
+    function renderTrainingPlanWeek() {
+      const wkNum = parseInt(document.getElementById('planWeekSelect')?.value || '1', 10);
+      const wk = coachState.planWeeks.find(x => x.week === wkNum) || coachState.planWeeks[0];
+      if (!wk) return;
+
+      document.getElementById('planPhaseLabel').textContent = `Week ${wk.week} • ${wk.phase}`;
+
+      // Overall plan progress
+      const allWorkouts = coachState.planWeeks.flatMap(w => w.workouts);
+      const doneCount = allWorkouts.filter(w => coachState.completedWorkouts[w.id]).length;
+      const pct = allWorkouts.length ? Math.round((doneCount / allWorkouts.length) * 100) : 0;
+      document.getElementById('planProgressText').textContent = `${doneCount} / ${allWorkouts.length} completed (${pct}%)`;
+      document.getElementById('planProgressFill').style.width = `${pct}%`;
+
+      const list = document.getElementById('planWorkoutsList');
+      list.innerHTML = wk.workouts.map(wo => {
+        const isDone = !!coachState.completedWorkouts[wo.id];
+        const distDisp = state.units === 'mi'
+          ? `${wo.distMi.toFixed(1)} mi`
+          : `${(wo.distMi * 1.609344).toFixed(1)} km`;
+        const paceDisp = `${fmtPace(secKmToUnit(wo.paceKm))} /${unitLabel()}`;
+
+        return `
+          <div class="workout-row ${isDone ? 'done' : ''}">
+            <div style="display:flex;align-items:flex-start;gap:10px;flex:1;min-width:200px;">
+              <input type="checkbox" class="workout-check" ${isDone ? 'checked' : ''} onchange="toggleWorkoutDone('${wo.id}')" />
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                  <span class="mono" style="font-size:11.5px;font-weight:800;color:var(--text-muted);">${wo.day}</span>
+                  <strong style="font-size:13.5px;">${escapeHtml(wo.title)}</strong>
+                  <span class="zone-pill" style="background:${wo.zoneColor};">${wo.zoneName}</span>
+                </div>
+                <div class="mono" style="font-size:12px;margin-top:3px;font-weight:700;">
+                  ${distDisp} • Target ${paceDisp} • ${wo.strategy.toUpperCase()}
+                </div>
+                <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${escapeHtml(wo.note)}</div>
+              </div>
+            </div>
+            <button class="icon-btn primary" onclick="loadWorkoutToMap('${wo.id}')">Load on Map</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleWorkoutDone(id) {
+      coachState.completedWorkouts[id] = !coachState.completedWorkouts[id];
+      localStorage.setItem('sc_coach_done', JSON.stringify(coachState.completedWorkouts));
+      renderTrainingPlanWeek();
+    }
+
+    function loadWorkoutToMap(id) {
+      const wo = coachState.planWeeks.flatMap(w => w.workouts).find(x => x.id === id);
+      if (!wo) return;
+      state.routeName = wo.title;
+      document.getElementById('routeNameInput').value = wo.title;
+      state.basePaceSecPerKm = wo.paceKm;
+      state.customSplitOffsets = {};
+      setStrategy(wo.strategy, true);
+      switchView('studio');
+      showToast(`Loaded "${wo.title}" (${fmtPace(secKmToUnit(wo.paceKm))}/${unitLabel()}) onto Map Studio!`);
+    }
+
+    function appendCoachMessage(role, html) {
+      const log = document.getElementById('coachChatLog');
+      if (!log) return;
+      const div = document.createElement('div');
+      div.className = `coach-msg ${role}`;
+      div.innerHTML = role === 'coach' ? `<strong>Coach:</strong> ${html}` : escapeHtml(html);
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function askCoachPreset(topic) {
+      const labels = {
+        warmup: 'Give me a 5-minute pre-run warmup routine.',
+        hills: 'How should I run hills on this route?',
+        cadence: 'Tips for better running cadence and breathing?',
+        negative: 'How do I execute a clean negative split?',
+        stitches: 'What should I do if I get a side stitch?',
+        recovery: 'What is the best post-run recovery routine?'
+      };
+      appendCoachMessage('user', labels[topic] || topic);
+      appendCoachMessage('coach', buildCoachReply(topic));
+    }
+
+    function handleCoachQuestion(ev) {
+      ev.preventDefault();
+      const input = document.getElementById('coachQuestionInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      appendCoachMessage('user', q);
+      appendCoachMessage('coach', buildCoachReply(q.toLowerCase()));
+    }
+
+    function buildCoachReply(q) {
+      const z2Pace = fmtPace(secKmToUnit((state.zones[1].minSecKm + state.zones[1].maxSecKm) / 2));
+      const z3Pace = fmtPace(secKmToUnit((state.zones[2].minSecKm + state.zones[2].maxSecKm) / 2));
+      const curPace = fmtPace(secKmToUnit(state.basePaceSecPerKm));
+      const u = unitLabel();
+
+      if (q.includes('warmup') || q.includes('stretch')) {
+        return `Skip static stretching before running! Do <strong>5 minutes of dynamic drills</strong>: 20 leg swings (front-to-back &amp; side-to-side), 10 walking lunges with a twist, 15 calf raises, and 30 seconds of high knees—then start your first half-${u} near your Z1–Z2 pace (<span class="mono">${z2Pace}/${u}</span>).`;
+      }
+      if (q.includes('hill') || q.includes('climb') || q.includes('elevation')) {
+        return `Run hills by <strong>effort, not watch pace</strong>! Shorten your stride, keep your cadence quick, pump your arms forward (not across your body), and lean slightly from the ankles. On StrideCraft, switch your map to <strong>Hill Effort (GAP)</strong> so your Ghost Pacer automatically adjusts for every grade.`;
+      }
+      if (q.includes('cadence') || q.includes('breath') || q.includes('form')) {
+        return `Aim for light, quiet footsteps underneath your hips (around <strong>170–180 steps/min</strong>). For breathing, try a rhythmic <strong>3:2 inhale-to-exhale</strong> pattern on Z2 easy runs (<span class="mono">${z2Pace}/${u}</span>) and shift to <strong>2:2</strong> during Z3–Z4 tempo surges (<span class="mono">${z3Pace}/${u}</span>).`;
+      }
+      if (q.includes('negative') || q.includes('split') || q.includes('pace') || q.includes('fast')) {
+        return `The secret to a great negative split on <strong>${escapeHtml(state.routeName)}</strong> is discipline in the first third: hold back 10–15 sec/${u} slower than your <span class="mono">${curPace}/${u}</span> average early on so you still have fresh legs to wind it up over the final splits.`;
+      }
+      if (q.includes('stitch') || q.includes('cramp') || q.includes('side')) {
+        return `If a side stitch hits, slow down slightly for 30–60 seconds, exhale forcefully right as the <strong>opposite foot</strong> strikes the ground, and take deep belly breaths. Avoid heavy meals within 90 minutes before faster Z3–Z4 workouts.`;
+      }
+      if (q.includes('recover') || q.includes('sore') || q.includes('cool')) {
+        return `Walk 3–5 minutes after finishing to bring your heart rate down, hydrate with electrolytes within 20 minutes, and do light calf, quad, and hip-flexor stretches. If your legs feel heavy tomorrow, use the <strong>Daily Readiness Check-In</strong> above to auto-adjust your map to Z1 Recovery.`;
+      }
+      if (q.includes('fuel') || q.includes('gel') || q.includes('water') || q.includes('eat')) {
+        return `For runs under 45 minutes, water is plenty. For runs over 50–60 minutes, take <strong>30–60g of carbs per hour</strong> (1 gel every ~35 minutes) plus electrolytes. Check the <strong>Splits &amp; Fuel</strong> tab for your exact heat-adjusted ounces and gel count!`;
+      }
+      return `Great question! Based on your current setup (<strong>${escapeHtml(state.routeName)}</strong> at <span class="mono">${curPace}/${u}</span> avg, Z2 Aerobic around <span class="mono">${z2Pace}/${u}</span>), focus on keeping 80% of your weekly miles relaxed in Z1–Z2 and saving hard efforts for 1–2 focused quality days. Try asking me about <em>hills, warmup, cadence, fueling, negative splits,</em> or <em>recovery</em>!`;
+    }
+
+    /* =========================================================================
+       FRIENDS & RUNNING CLUB ENGINE (Live Supabase Cloud + Demo Mode Fallback)
+       ========================================================================= */
+
+    // OPTIONAL: Paste your free Supabase keys here to hardcode live cloud sync for everyone:
+    const DEFAULT_SUPABASE_URL = '';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
+
+    const SUPABASE_SETUP_SQL = `-- StrideCraft Friends & Running Club Schema (Free Supabase Tier)
+create table if not exists club_runs (
+  id uuid default gen_random_uuid() primary key,
+  club_code text not null,
+  runner_name text not null,
+  avatar_color text default '#ff4d2e',
+  route_name text not null,
+  dist_m double precision not null,
+  time_sec double precision not null,
+  strategy text default 'negative',
+  note text default '',
+  kudos_count integer default 0,
+  comments jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+
+create table if not exists club_routes (
+  id uuid default gen_random_uuid() primary key,
+  club_code text not null,
+  author_name text not null,
+  route_name text not null,
+  strategy text default 'negative',
+  base_pace_sec_km double precision default 317,
+  intensity integer default 6,
+  waypoints jsonb not null,
+  pins jsonb default '[]'::jsonb,
+  created_at timestamptz default now()
+);
+
+alter table club_runs enable row level security;
+alter table club_routes enable row level security;
+create policy "Club runs public access" on club_runs for all using (true) with check (true);
+create policy "Club routes public access" on club_routes for all using (true) with check (true);`;
+
+    const DEMO_CLUB_RUNS = [
+      {
+        id: 'demo-run-1',
+        club_code: 'SUNRISE-RUNNERS',
+        runner_name: 'Sarah M.',
+        avatar_color: '#10b981',
+        route_name: 'Lakeside 10K Negative Split',
+        dist_m: 10040,
+        time_sec: 3290,
+        strategy: 'negative',
+        note: 'Held back in Miles 1–3 and flew home on the last two miles!',
+        kudos_count: 5,
+        comments: [{ by: 'Lauren K.', text: 'Way to crush that finish!! 🔥' }],
+        created_at: new Date(Date.now() - 3 * 3600 * 1000).toISOString()
+      },
+      {
+        id: 'demo-run-2',
+        club_code: 'SUNRISE-RUNNERS',
+        runner_name: 'Lauren K.',
+        avatar_color: '#6366f1',
+        route_name: 'Rolling Hills GAP Builder',
+        dist_m: 8120,
+        time_sec: 2810,
+        strategy: 'gap',
+        note: 'Hill Effort mode kept my heart rate super steady up the big climb.',
+        kudos_count: 4,
+        comments: [],
+        created_at: new Date(Date.now() - 18 * 3600 * 1000).toISOString()
+      },
+      {
+        id: 'demo-run-3',
+        club_code: 'SUNRISE-RUNNERS',
+        runner_name: 'Maya R.',
+        avatar_color: '#ec4899',
+        route_name: 'Morning 5K Speed Surges',
+        dist_m: 5060,
+        time_sec: 1585,
+        strategy: 'intervals',
+        note: 'Loved the audio coach cues on the fast splits!',
+        kudos_count: 6,
+        comments: [{ by: 'Sarah M.', text: 'Save this map for Saturday group run!' }],
+        created_at: new Date(Date.now() - 28 * 3600 * 1000).toISOString()
+      }
+    ];
+
+    const clubState = {
+      sbClient: null,
+      isLiveCloud: false,
+      sbUrl: '',
+      sbKey: '',
+      profileName: 'Runner',
+      avatarColor: '#ff4d2e',
+      clubCode: 'SUNRISE-RUNNERS',
+      runs: [],
+      sharedRoutes: [],
+      likedRunIds: {}
+    };
+
+    function initClub() {
+      // Check URL invite params (?club=CODE&sbUrl=...&sbKey=...)
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('club')) localStorage.setItem('sc_club_code', params.get('club').toUpperCase());
+        if (params.get('sbUrl') && params.get('sbKey')) {
+          localStorage.setItem('sc_sb_url', params.get('sbUrl'));
+          localStorage.setItem('sc_sb_key', params.get('sbKey'));
+        }
+      } catch (_) {}
+
+      clubState.profileName = localStorage.getItem('sc_profile_name') || 'Runner';
+      clubState.clubCode = (localStorage.getItem('sc_club_code') || 'SUNRISE-RUNNERS').toUpperCase();
+      clubState.sbUrl = localStorage.getItem('sc_sb_url') || DEFAULT_SUPABASE_URL;
+      clubState.sbKey = localStorage.getItem('sc_sb_key') || DEFAULT_SUPABASE_ANON_KEY;
+      try {
+        clubState.likedRunIds = JSON.parse(localStorage.getItem('sc_liked_runs') || '{}');
+      } catch (_) {
+        clubState.likedRunIds = {};
+      }
+
+      const nameEl = document.getElementById('clubProfileName');
+      const codeEl = document.getElementById('clubCodeInput');
+      if (nameEl) nameEl.value = clubState.profileName;
+      if (codeEl) codeEl.value = clubState.clubCode;
+      document.getElementById('clubCodeDisplay').textContent = `Club: ${clubState.clubCode}`;
+
+      connectSupabaseIfConfigured();
+      refreshClubFeed();
+    }
+
+    function connectSupabaseIfConfigured() {
+      const pill = document.getElementById('clubSyncPill');
+      const label = document.getElementById('clubSyncLabel');
+      clubState.sbClient = null;
+      clubState.isLiveCloud = false;
+
+      if (clubState.sbUrl && clubState.sbKey && window.supabase?.createClient) {
+        try {
+          clubState.sbClient = window.supabase.createClient(clubState.sbUrl, clubState.sbKey);
+          clubState.isLiveCloud = true;
+          pill?.classList.add('live');
+          if (label) label.textContent = 'Live Cloud Sync ON';
+          return;
+        } catch (_) {}
+      }
+
+      pill?.classList.remove('live');
+      if (label) label.textContent = 'Demo Club Mode (Local)';
+    }
+
+    function saveClubProfile() {
+      const n = document.getElementById('clubProfileName')?.value.trim() || 'Runner';
+      const c = (document.getElementById('clubCodeInput')?.value.trim() || 'SUNRISE-RUNNERS').toUpperCase().replace(/[^A-Z0-9-_]/g, '');
+      clubState.profileName = n;
+      clubState.clubCode = c || 'SUNRISE-RUNNERS';
+      localStorage.setItem('sc_profile_name', clubState.profileName);
+      localStorage.setItem('sc_club_code', clubState.clubCode);
+      document.getElementById('clubCodeInput').value = clubState.clubCode;
+      document.getElementById('clubCodeDisplay').textContent = `Club: ${clubState.clubCode}`;
+      refreshClubFeed();
+      showToast(`Joined club ${clubState.clubCode} as ${clubState.profileName}`);
+    }
+
+    async function refreshClubFeed() {
+      if (clubState.isLiveCloud && clubState.sbClient) {
+        try {
+          const [runsRes, routesRes] = await Promise.all([
+            clubState.sbClient.from('club_runs').select('*').eq('club_code', clubState.clubCode).order('created_at', { ascending: false }).limit(30),
+            clubState.sbClient.from('club_routes').select('*').eq('club_code', clubState.clubCode).order('created_at', { ascending: false }).limit(12)
+          ]);
+          if (!runsRes.error && Array.isArray(runsRes.data)) clubState.runs = runsRes.data;
+          if (!routesRes.error && Array.isArray(routesRes.data)) clubState.sharedRoutes = routesRes.data;
+          renderClubUI();
+          return;
+        } catch (_) {
+          showToast('Cloud sync failed — check Supabase keys or SQL tables');
+        }
+      }
+
+      // Local Demo Mode fallback
+      try {
+        const localRuns = JSON.parse(localStorage.getItem('sc_demo_club_runs') || 'null');
+        clubState.runs = Array.isArray(localRuns) && localRuns.length ? localRuns : [...DEMO_CLUB_RUNS];
+      } catch (_) {
+        clubState.runs = [...DEMO_CLUB_RUNS];
+      }
+      try {
+        const localRoutes = JSON.parse(localStorage.getItem('sc_demo_club_routes') || 'null');
+        clubState.sharedRoutes = Array.isArray(localRoutes) ? localRoutes : [
+          {
+            id: 'demo-cr-1',
+            club_code: clubState.clubCode,
+            author_name: 'Sarah M.',
+            route_name: SAMPLE_ROUTES[0].name,
+            strategy: SAMPLE_ROUTES[0].strategy,
+            base_pace_sec_km: SAMPLE_ROUTES[0].basePaceSecPerKm,
+            intensity: SAMPLE_ROUTES[0].intensity,
+            waypoints: SAMPLE_ROUTES[0].waypoints,
+            pins: SAMPLE_ROUTES[0].pins
+          }
+        ];
+      } catch (_) {
+        clubState.sharedRoutes = [];
+      }
+      renderClubUI();
+    }
+
+    async function publishRunToClub(runData) {
+      const payload = {
+        club_code: clubState.clubCode,
+        runner_name: clubState.profileName || 'Runner',
+        avatar_color: clubState.avatarColor,
+        route_name: runData.route_name || state.routeName || 'Morning Run',
+        dist_m: runData.dist_m || 0,
+        time_sec: runData.time_sec || 0,
+        strategy: runData.strategy || state.strategy,
+        note: runData.note || '',
+        kudos_count: 0,
+        comments: []
+      };
+
+      if (clubState.isLiveCloud && clubState.sbClient) {
+        const { error } = await clubState.sbClient.from('club_runs').insert([payload]);
+        if (!error) {
+          await refreshClubFeed();
+          return;
+        }
+      }
+
+      // Demo local storage save
+      const localItem = { ...payload, id: 'run-' + Date.now(), created_at: new Date().toISOString() };
+      clubState.runs.unshift(localItem);
+      localStorage.setItem('sc_demo_club_runs', JSON.stringify(clubState.runs));
+      renderClubUI();
+    }
+
+    async function postManualClubRun(ev) {
+      ev.preventDefault();
+      const noteEl = document.getElementById('postRunNote');
+      const totalM = state.trackPoints.length > 0 ? state.trackPoints[state.trackPoints.length - 1].cumDistM : 5000;
+      const totalSec = state.computedSplits.reduce((a, s) => a + s.segTimeSec, 0) || 1600;
+      await publishRunToClub({
+        route_name: state.routeName,
+        dist_m: totalM,
+        time_sec: totalSec,
+        strategy: state.strategy,
+        note: noteEl.value.trim() || `Logged ${state.routeName}!`
+      });
+      noteEl.value = '';
+      showToast('Run posted to your Friends Feed!');
+    }
+
+    async function shareActiveRouteToClub() {
+      if (state.waypoints.length < 2) {
+        showToast('Draw a route on Map Studio first!');
+        return;
+      }
+      const payload = {
+        club_code: clubState.clubCode,
+        author_name: clubState.profileName || 'Runner',
+        route_name: state.routeName || 'Shared Paced Route',
+        strategy: state.strategy,
+        base_pace_sec_km: state.basePaceSecPerKm,
+        intensity: state.intensity,
+        waypoints: state.waypoints,
+        pins: state.pins
+      };
+
+      if (clubState.isLiveCloud && clubState.sbClient) {
+        const { error } = await clubState.sbClient.from('club_routes').insert([payload]);
+        if (!error) {
+          await refreshClubFeed();
+          showToast('Paced map shared to your Club!');
+          return;
+        }
+      }
+
+      clubState.sharedRoutes.unshift({ ...payload, id: 'cr-' + Date.now(), created_at: new Date().toISOString() });
+      localStorage.setItem('sc_demo_club_routes', JSON.stringify(clubState.sharedRoutes));
+      renderClubUI();
+      showToast('Paced map shared to your Club!');
+    }
+
+    async function loadClubRouteToMap(routeId) {
+      const r = clubState.sharedRoutes.find(x => String(x.id) === String(routeId));
+      if (!r) return;
+      state.routeId = 'club-' + r.id;
+      state.routeName = r.route_name;
+      state.strategy = r.strategy || 'negative';
+      state.basePaceSecPerKm = r.base_pace_sec_km || 317;
+      state.intensity = r.intensity ?? 6;
+      state.waypoints = (r.waypoints || []).map(p => [...p]);
+      state.pins = (r.pins || []).map(p => ({ ...p }));
+      state.customSplitOffsets = {};
+
+      document.getElementById('routeNameInput').value = state.routeName;
+      document.getElementById('intensitySlider').value = state.intensity;
+      setStrategy(state.strategy, false);
+      switchView('studio');
+      await rebuildTrackFromWaypoints(true);
+      showToast(`Loaded ${r.author_name}'s paced map!`);
+    }
+
+    async function toggleKudos(runId) {
+      const run = clubState.runs.find(r => String(r.id) === String(runId));
+      if (!run) return;
+      const already = !!clubState.likedRunIds[runId];
+      const nextCount = Math.max(0, (run.kudos_count || 0) + (already ? -1 : 1));
+      run.kudos_count = nextCount;
+      clubState.likedRunIds[runId] = !already;
+      localStorage.setItem('sc_liked_runs', JSON.stringify(clubState.likedRunIds));
+
+      if (clubState.isLiveCloud && clubState.sbClient) {
+        await clubState.sbClient.from('club_runs').update({ kudos_count: nextCount }).eq('id', runId);
+      } else {
+        localStorage.setItem('sc_demo_club_runs', JSON.stringify(clubState.runs));
+      }
+      renderClubUI();
+    }
+
+    async function addClubComment(runId, ev) {
+      ev.preventDefault();
+      const input = ev.target.querySelector('input');
+      const text = input.value.trim();
+      if (!text) return;
+      const run = clubState.runs.find(r => String(r.id) === String(runId));
+      if (!run) return;
+      const nextComments = [...(Array.isArray(run.comments) ? run.comments : []), { by: clubState.profileName || 'Runner', text }];
+      run.comments = nextComments;
+      input.value = '';
+
+      if (clubState.isLiveCloud && clubState.sbClient) {
+        await clubState.sbClient.from('club_runs').update({ comments: nextComments }).eq('id', runId);
+      } else {
+        localStorage.setItem('sc_demo_club_runs', JSON.stringify(clubState.runs));
+      }
+      renderClubUI();
+    }
+
+    function renderClubUI() {
+      const lbEl = document.getElementById('clubLeaderboard');
+      const routesEl = document.getElementById('clubRoutesGrid');
+      const feedEl = document.getElementById('clubFeedList');
+      if (!lbEl || !routesEl || !feedEl) return;
+
+      const uM = unitMeters();
+      const u = unitLabel();
+
+      // 1. Weekly Leaderboard (runs from last 7 days)
+      const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+      const totals = {};
+      clubState.runs.forEach(r => {
+        const ts = new Date(r.created_at || Date.now()).getTime();
+        if (ts < weekAgo) return;
+        const key = r.runner_name || 'Runner';
+        if (!totals[key]) totals[key] = { name: key, color: r.avatar_color || '#ff4d2e', distM: 0, timeSec: 0, count: 0 };
+        totals[key].distM += Number(r.dist_m || 0);
+        totals[key].timeSec += Number(r.time_sec || 0);
+        totals[key].count += 1;
+      });
+      const ranked = Object.values(totals).sort((a, b) => b.distM - a.distM);
+      const medals = ['🥇', '🥈', '🥉'];
+
+      lbEl.innerHTML = ranked.length === 0
+        ? `<div style="color:var(--text-muted);font-size:13px;">No runs logged this week yet. Post a run above to kick off the leaderboard!</div>`
+        : ranked.map((p, i) => {
+            const dU = p.distM / uM;
+            const avgP = dU > 0 ? p.timeSec / dU : 0;
+            const initials = p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            const isMe = p.name.toLowerCase() === (clubState.profileName || '').toLowerCase();
+            return `
+              <div class="lb-row ${isMe ? 'me' : ''}">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span class="mono" style="font-size:15px;width:24px;text-align:center;">${medals[i] || `#${i + 1}`}</span>
+                  <div class="avatar-circle" style="background:${p.color};width:32px;height:32px;font-size:12px;">${escapeHtml(initials)}</div>
+                  <div>
+                    <strong style="font-size:13.5px;">${escapeHtml(p.name)} ${isMe ? '(You)' : ''}</strong>
+                    <div style="font-size:11.5px;color:var(--text-muted);">${p.count} run${p.count > 1 ? 's' : ''} • Avg ${fmtPace(avgP)}/${u}</div>
+                  </div>
+                </div>
+                <div class="mono" style="font-size:16px;font-weight:800;color:var(--accent);">${dU.toFixed(1)} ${u}</div>
+              </div>
+            `;
+          }).join('');
+
+      // 2. Shared Club Paced Maps
+      routesEl.innerHTML = clubState.sharedRoutes.length === 0
+        ? `<div style="color:var(--text-muted);font-size:13px;">No shared club maps yet. Tap <strong>Share Active Paced Map</strong> above!</div>`
+        : clubState.sharedRoutes.map(r => {
+            let estM = 0;
+            const wps = r.waypoints || [];
+            for (let i = 1; i < wps.length; i++) estM += haversineM(wps[i - 1][0], wps[i - 1][1], wps[i][0], wps[i][1]);
+            return `
+              <div class="route-card" onclick="loadClubRouteToMap('${r.id}')" style="cursor:pointer;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong style="font-size:14px;">${escapeHtml(r.route_name)}</strong>
+                  <span style="font-size:11px;color:var(--text-muted);font-weight:600;">by ${escapeHtml(r.author_name)}</span>
+                </div>
+                <div class="route-card-meta mono">
+                  <span>~<strong>${(estM / uM).toFixed(1)} ${u}</strong></span>
+                  <span>Target: <strong>${fmtPace(secKmToUnit(r.base_pace_sec_km || 317))}/${u}</strong></span>
+                  <span><strong>${(r.strategy || 'negative').toUpperCase()}</strong></span>
+                </div>
+                <div style="font-size:11.5px;color:var(--accent);font-weight:700;">Load onto My Paced Map →</div>
+              </div>
+            `;
+          }).join('');
+
+      // 3. Friends Activity Feed
+      feedEl.innerHTML = clubState.runs.length === 0
+        ? `<div style="color:var(--text-muted);font-size:13px;">Your club feed is empty. Complete a run or post one above!</div>`
+        : clubState.runs.map(r => {
+            const dU = Number(r.dist_m || 0) / uM;
+            const avgP = dU > 0 ? Number(r.time_sec || 0) / dU : 0;
+            const initials = (r.runner_name || 'R').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            const liked = !!clubState.likedRunIds[r.id];
+            const when = r.created_at ? new Date(r.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Today';
+            const comments = Array.isArray(r.comments) ? r.comments : [];
+            return `
+              <div class="feed-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="avatar-circle" style="background:${r.avatar_color || '#ff4d2e'};">${escapeHtml(initials)}</div>
+                    <div>
+                      <strong style="font-size:14px;">${escapeHtml(r.runner_name || 'Runner')}</strong>
+                      <div style="font-size:11.5px;color:var(--text-muted);">${when} • ${escapeHtml(r.route_name)}</div>
+                    </div>
+                  </div>
+                  <span class="zone-pill" style="background:var(--z2);font-size:10.5px;">${escapeHtml((r.strategy || 'paced').toUpperCase())}</span>
+                </div>
+                ${r.note ? `<div style="font-size:13px;">${escapeHtml(r.note)}</div>` : ''}
+                <div class="feed-stats">
+                  <div><div class="kpi-label">Distance</div><div class="mono" style="font-weight:800;font-size:15px;">${dU.toFixed(2)} ${u}</div></div>
+                  <div><div class="kpi-label">Time</div><div class="mono" style="font-weight:800;font-size:15px;">${fmtDuration(r.time_sec)}</div></div>
+                  <div><div class="kpi-label">Avg Pace</div><div class="mono" style="font-weight:800;font-size:15px;color:var(--accent);">${fmtPace(avgP)}/${u}</div></div>
+                </div>
+                <div class="feed-actions">
+                  <button class="kudos-btn ${liked ? 'liked' : ''}" onclick="toggleKudos('${r.id}')">
+                    👏 Kudos <span class="mono">${r.kudos_count || 0}</span>
+                  </button>
+                  <form style="display:flex;gap:6px;flex:1;min-width:170px;" onsubmit="addClubComment('${r.id}', event)">
+                    <input class="text-input" style="height:30px;padding:4px 9px;font-size:12px;" type="text" placeholder="Add a cheer or comment..." />
+                    <button type="submit" class="icon-btn" style="height:30px;padding:0 10px;font-size:11.5px;">Send</button>
+                  </form>
+                </div>
+                ${comments.length ? `<div class="comment-list">${comments.map(c => `<div class="comment-item"><strong>${escapeHtml(c.by)}:</strong> ${escapeHtml(c.text)}</div>`).join('')}</div>` : ''}
+              </div>
+            `;
+          }).join('');
+    }
+
+    function openCloudSetupModal() {
+      document.getElementById('sbUrlInput').value = clubState.sbUrl || '';
+      document.getElementById('sbKeyInput').value = clubState.sbKey || '';
+      document.getElementById('cloudSetupModal').classList.add('open');
+    }
+
+    function closeCloudSetupModal() {
+      document.getElementById('cloudSetupModal').classList.remove('open');
+    }
+
+    function copySupabaseSQL() {
+      navigator.clipboard?.writeText(SUPABASE_SETUP_SQL);
+      showToast('Supabase SQL copied! Paste into SQL Editor & click Run');
+    }
+
+    function saveCloudConfig() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      if (!url || !key) {
+        showToast('Enter both your Supabase URL and Anon Key');
+        return;
+      }
+      clubState.sbUrl = url;
+      clubState.sbKey = key;
+      localStorage.setItem('sc_sb_url', url);
+      localStorage.setItem('sc_sb_key', key);
+      connectSupabaseIfConfigured();
+      closeCloudSetupModal();
+      refreshClubFeed();
+      showToast('Connected to Live Supabase Cloud!');
+    }
+
+    function disconnectCloud() {
+      clubState.sbUrl = '';
+      clubState.sbKey = '';
+      localStorage.removeItem('sc_sb_url');
+      localStorage.removeItem('sc_sb_key');
+      connectSupabaseIfConfigured();
+      closeCloudSetupModal();
+      refreshClubFeed();
+      showToast('Switched to Local Demo Club Mode');
+    }
+
+    function copyClubInviteLink() {
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({ club: clubState.clubCode });
+      if (clubState.sbUrl && clubState.sbKey) {
+        params.set('sbUrl', clubState.sbUrl);
+        params.set('sbKey', clubState.sbKey);
+      }
+      const inviteUrl = `${base}?${params.toString()}`;
+      navigator.clipboard?.writeText(inviteUrl);
+      showToast(`Invite link copied for ${clubState.clubCode}!`);
+    }
+
+    /* =========================================================================
+       BOOT
+       ========================================================================= */
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('unitMi').classList.toggle('active', state.units === 'mi');
+      document.getElementById('unitKm').classList.toggle('active', state.units === 'km');
+
+      document.querySelectorAll('.desktop-tabs .tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      document.getElementById('routeNameInput').addEventListener('input', (e) => {
+        state.routeName = e.target.value;
+        document.getElementById('liveRouteTitle').textContent = state.routeName || 'Untitled Run';
+        renderCoachBrief();
+      });
+
+      loadStorage();
+      initMap();
+      renderZonesGrid();
+      renderSavedRoutes();
+      renderRunLog();
+      initCoach();
+      initClub();
+      loadRouteById(state.savedRoutes[0].id);
+    });
+  </script>
+</body>
+</html>
